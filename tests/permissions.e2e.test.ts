@@ -27,6 +27,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  await pool.query("DELETE FROM page_views WHERE path = $1", [`/projects/${slugs[1]}`]);
   await pool.query("DELETE FROM projects WHERE id = ANY($1::uuid[])", [projectIds]);
   await pool.query("DELETE FROM photos WHERE id = ANY($1::uuid[])", [photoIds]);
   await pool.query("DELETE FROM media_assets WHERE id = ANY($1::uuid[])", [assetIds]);
@@ -43,7 +44,7 @@ test("health endpoint reports ready", async () => {
 });
 
 test("anonymous owner routes redirect to login", async () => {
-  for (const route of ["/owner", "/owner/security", "/owner/data", `/owner/projects/${projectIds[0]}/preview`]) {
+  for (const route of ["/owner", "/owner/security", "/owner/data", "/owner/analytics", `/owner/projects/${projectIds[0]}/preview`]) {
     const response = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
     assert.ok([302, 303, 307, 308].includes(response.status));
     assert.match(response.headers.get("location") ?? "", /\/login/);
@@ -102,4 +103,12 @@ test("project tag filters only include matching public projects", async () => {
   const html = await response.text();
   assert.match(html, /Public test/);
   assert.doesNotMatch(html, /Private test/);
+});
+
+test("privacy analytics accepts public pages and rejects private or cross-origin input", async () => {
+  const path = `/projects/${slugs[1]}`;
+  assert.equal((await fetch(`${baseUrl}/api/analytics/view`, { method: "POST", headers: { "content-type": "application/json", origin: baseUrl }, body: JSON.stringify({ path }) })).status, 204);
+  assert.equal((await fetch(`${baseUrl}/api/analytics/view`, { method: "POST", headers: { "content-type": "application/json", origin: baseUrl }, body: JSON.stringify({ path: "/owner" }) })).status, 400);
+  assert.equal((await fetch(`${baseUrl}/api/analytics/view`, { method: "POST", headers: { "content-type": "application/json", origin: "https://attacker.example" }, body: JSON.stringify({ path: "/" }) })).status, 403);
+  await pool.query("DELETE FROM page_views WHERE path = $1", [path]);
 });

@@ -43,6 +43,13 @@
       "when": 1786118035755,
       "tag": "0005_wooden_viper",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786124685716,
+      "tag": "0006_thin_bushwacker",
+      "breakpoints": true
     }
   ]
 }

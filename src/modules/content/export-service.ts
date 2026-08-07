@@ -7,10 +7,10 @@ import path from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
-import { albums, diaryEntries, diaryRevisions, knowledgeDocuments, mediaAssets, photos, profiles, projectNotes, projects } from "./schema";
+import { albums, diaryEntries, diaryRevisions, knowledgeDocuments, mediaAssets, pageViews, photos, profiles, projectNotes, projects } from "./schema";
 
 export async function readPortableContent() {
-  const [profileRows, projectRows, noteRows, diaryRows, revisionRows, albumRows, photoRows, knowledgeRows] = await Promise.all([
+  const [profileRows, projectRows, noteRows, diaryRows, revisionRows, albumRows, photoRows, knowledgeRows, analyticsRows] = await Promise.all([
     db.select().from(profiles),
     db.select().from(projects),
     db.select().from(projectNotes),
@@ -19,8 +19,9 @@ export async function readPortableContent() {
     db.select().from(albums).orderBy(desc(albums.updatedAt)),
     db.select({ id: photos.id, albumId: photos.albumId, title: photos.title, description: photos.description, visibility: photos.visibility, takenAt: photos.takenAt, metadata: photos.metadata, sortOrder: photos.sortOrder, createdAt: photos.createdAt, originalAssetId: photos.originalAssetId, originalStorageKey: mediaAssets.storageKey, originalMimeType: mediaAssets.mimeType, originalByteSize: mediaAssets.byteSize, originalSha256: mediaAssets.sha256, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).innerJoin(mediaAssets, eq(mediaAssets.id, photos.originalAssetId)).orderBy(desc(photos.createdAt)),
     db.select().from(knowledgeDocuments).orderBy(desc(knowledgeDocuments.updatedAt)),
+    db.select().from(pageViews).orderBy(desc(pageViews.day)),
   ]);
-  return { version: 1, exportedAt: new Date().toISOString(), profiles: profileRows, projects: projectRows, projectNotes: noteRows, diaries: diaryRows, diaryRevisions: revisionRows, albums: albumRows, photos: photoRows, knowledgeDocuments: knowledgeRows };
+  return { version: 1, exportedAt: new Date().toISOString(), profiles: profileRows, projects: projectRows, projectNotes: noteRows, diaries: diaryRows, diaryRevisions: revisionRows, albums: albumRows, photos: photoRows, knowledgeDocuments: knowledgeRows, pageViews: analyticsRows };
 }
 
 export async function getExportSummary() {

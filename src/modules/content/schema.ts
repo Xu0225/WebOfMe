@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, vector } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid, vector } from "drizzle-orm/pg-core";
 
 export const visibilityEnum = pgEnum("visibility", ["public", "shared", "private", "draft"]);
 export const aiScopeEnum = pgEnum("ai_scope", ["none", "public", "private"]);
@@ -137,3 +137,10 @@ export const knowledgeChunks = pgTable("knowledge_chunks", {
   metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("knowledge_chunks_document_idx").on(table.documentId), index("knowledge_chunks_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops"))]);
+
+export const pageViews = pgTable("page_views", {
+  day: text("day").notNull(),
+  path: text("path").notNull(),
+  views: integer("views").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [primaryKey({ columns: [table.day, table.path] }), index("page_views_path_idx").on(table.path)]);
