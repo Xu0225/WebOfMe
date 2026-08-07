@@ -24,7 +24,7 @@ export default async function Home() {
           <div className="hero-actions"><Link className="button primary" href="/projects">探索项目 ↗</Link><Link className="button secondary" href="/ask">问问我的 AI ⌁</Link></div>
           <dl className="signals"><div><dt>{String(allProjects.length).padStart(2, "0")}</dt><dd>个公开项目</dd></div><div><dt>{String(profile.focusAreas.length).padStart(2, "0")}</dt><dd>个关注方向</dd></div><div><dt>∞</dt><dd>持续探索</dd></div></dl>
         </div>
-        <IdentityCard name={profile.displayName} city={profile.city} />
+        <IdentityCard name={profile.displayName} city={profile.city} avatarAssetId={profile.avatarAssetId} />
       </section>
       <section className="work shell">
         <header><div><span className="kicker">SELECTED WORK</span><h2>精选项目</h2></div><Link href="/projects">查看全部 →</Link></header>

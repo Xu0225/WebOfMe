@@ -1,11 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
-import { profiles } from "./schema";
+import { photos, profiles } from "./schema";
 
 const profileInput = z.object({
   displayName: z.string().trim().min(1).max(80),
@@ -20,6 +20,7 @@ const profileInput = z.object({
   experiences: z.string().max(15_000),
   educations: z.string().max(10_000),
   socialLinks: z.string().max(5000),
+  avatarAssetId: z.union([z.literal(""), z.string().uuid()]),
 });
 
 function value(formData: FormData, key: string) {
@@ -41,10 +42,11 @@ function structuredLines(text: string, fields: number) {
 export async function updateProfile(formData: FormData) {
   await verifySession();
   const parsed = profileInput.safeParse(Object.fromEntries(
-    ["displayName", "headline", "summary", "about", "city", "publicEmail", "availability", "focusAreas", "skills", "experiences", "educations", "socialLinks"]
+    ["displayName", "headline", "summary", "about", "city", "publicEmail", "availability", "focusAreas", "skills", "experiences", "educations", "socialLinks", "avatarAssetId"]
       .map((key) => [key, value(formData, key)]),
   ));
   if (!parsed.success) throw new Error("请检查个人资料字段、邮箱和内容长度。");
+  if (parsed.data.avatarAssetId && !(await db.select({ id: photos.id }).from(photos).where(and(eq(photos.thumbnailAssetId, parsed.data.avatarAssetId), eq(photos.visibility, "public"))).limit(1)).length) throw new Error("头像必须选择一张公开照片。");
 
   const skillGroups = structuredLines(parsed.data.skills, 2).map(([category, items]) => ({
     category,
@@ -66,6 +68,7 @@ export async function updateProfile(formData: FormData) {
     experiences,
     educations,
     socialLinks,
+    avatarAssetId: parsed.data.avatarAssetId || null,
     updatedAt: new Date(),
   };
 

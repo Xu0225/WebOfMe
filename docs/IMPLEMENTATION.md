@@ -51,6 +51,7 @@
 - 登录页与账户安全页已接入 Passkey：支持 Windows Hello、Touch ID 等平台验证器，管理已注册设备，并在非安全连接上显示明确提示。
 - 新增公开站点 metadataBase/Open Graph/Twitter 元数据、动态 `robots.txt` 和包含公开项目及相册的 `sitemap.xml`。
 - 私人空间新增数据导出中心，可直接下载完整结构化 JSON、带 front matter 的日记 Markdown 和照片原图 CSV 清单；匿名访问导出接口返回 401。
+- 个人资料可从公开照片中选择或清除头像，首页视觉名片、关于页与简历统一展示；照片转为私密或删除时会自动撤下头像及公开项目封面，避免隐私泄漏和破图。
 
 ## 已验证
 

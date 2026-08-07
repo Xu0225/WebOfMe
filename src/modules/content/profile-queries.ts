@@ -6,6 +6,7 @@ import { profiles } from "./schema";
 
 const fallback = {
   id: null as string | null,
+  avatarAssetId: null as string | null,
   displayName: "徐",
   headline: "在代码与生活之间，构建有意义的东西。",
   summary: "这里收录我的项目、经历和思考。它也是一个持续生长的个人数字空间。",
@@ -28,6 +29,7 @@ async function readProfile() {
   const [profile] = await db.select().from(profiles).limit(1);
   return profile ? {
     id: profile.id,
+    avatarAssetId: profile.avatarAssetId,
     displayName: profile.displayName,
     headline: profile.headline ?? fallback.headline,
     summary: profile.summary ?? fallback.summary,

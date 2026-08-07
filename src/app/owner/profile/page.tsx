@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { OwnerSection } from "@/components/owner-section";
 import { updateProfile } from "@/modules/content/profile-actions";
 import { getOwnerProfile } from "@/modules/content/profile-queries";
+import { getProfileAvatarOptions } from "@/modules/content/media-actions";
 
 export const metadata: Metadata = { title: "个人资料" };
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
-  const profile = await getOwnerProfile();
+  const [profile, avatarOptions] = await Promise.all([getOwnerProfile(), getProfileAvatarOptions()]);
   const skillText = profile.skills.map((group) => `${group.category} | ${group.items.join("，")}`).join("\n");
   const experienceText = profile.experiences.map((item) => [item.time, item.role, item.organization, item.description].join(" | ")).join("\n");
   const educationText = profile.educations.map((item) => [item.time, item.school, item.program, item.description].join(" | ")).join("\n");
@@ -16,6 +18,7 @@ export default async function ProfilePage() {
 
   return <OwnerSection active="profile" eyebrow="PUBLIC PROFILE" title="个人资料" description="这里保存的内容会同步显示在首页、简历和关于页面。">
     <form className="record-form profile-form" action={updateProfile}>
+      <div className="profile-avatar-field">{profile.avatarAssetId ? <Image src={`/api/media/${profile.avatarAssetId}`} alt="当前公开头像" width={120} height={120} unoptimized/> : <span>{profile.displayName.slice(0, 2).toUpperCase()}</span>}<label>公开头像<select name="avatarAssetId" defaultValue={profile.avatarAssetId ?? ""}><option value="">使用姓名首字</option>{avatarOptions.flatMap((photo) => photo.thumbnailAssetId ? <option key={photo.id} value={photo.thumbnailAssetId}>{photo.title || "未命名公开照片"}</option> : [])}</select><small className="form-help">这里只显示公开照片；设为头像后会出现在首页、关于和简历页面。</small></label></div>
       <div className="field-grid">
         <label>显示名称<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
         <label>所在城市<input name="city" defaultValue={profile.city ?? ""} maxLength={120} /></label>

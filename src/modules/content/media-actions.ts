@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { deleteObject } from "@/lib/storage";
-import { albums, mediaAssets, photos, projects } from "./schema";
+import { albums, mediaAssets, photos, profiles, projects } from "./schema";
 import { mediaUploadLimits, persistPhoto, validatePhotoFile } from "./media-service";
 
 const photoInput = z.object({
@@ -47,7 +47,13 @@ export async function updatePhoto(id: string, formData: FormData) {
   if (takenAt && Number.isNaN(takenAt.getTime())) throw new Error("拍摄时间格式无效。");
   const [current] = await db.select({ albumId: photos.albumId, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).where(eq(photos.id, id)).limit(1);
   if (current?.albumId && current.albumId !== (input.data.albumId || null) && current.thumbnailAssetId) await db.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, current.albumId), eq(albums.coverAssetId, current.thumbnailAssetId)));
-  await db.update(photos).set({ title: input.data.title || null, description: input.data.description || null, visibility: input.data.visibility, takenAt, albumId: input.data.albumId || null }).where(eq(photos.id, id));
+  await db.transaction(async (transaction) => {
+    await transaction.update(photos).set({ title: input.data.title || null, description: input.data.description || null, visibility: input.data.visibility, takenAt, albumId: input.data.albumId || null }).where(eq(photos.id, id));
+    if (input.data.visibility !== "public" && current?.thumbnailAssetId) {
+      await transaction.update(profiles).set({ avatarAssetId: null, updatedAt: new Date() }).where(eq(profiles.avatarAssetId, current.thumbnailAssetId));
+      await transaction.update(projects).set({ coverAssetId: null, updatedAt: new Date() }).where(eq(projects.coverAssetId, current.thumbnailAssetId));
+    }
+  });
   revalidatePath("/owner/gallery");
   revalidatePath(`/owner/gallery/${id}`);
   revalidatePath("/gallery");
@@ -62,6 +68,7 @@ export async function deletePhoto(id: string) {
   await db.transaction(async (transaction) => {
     if (photo.albumId && photo.thumbnailAssetId) await transaction.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, photo.albumId), eq(albums.coverAssetId, photo.thumbnailAssetId)));
     if (photo.thumbnailAssetId) await transaction.update(projects).set({ coverAssetId: null, updatedAt: new Date() }).where(eq(projects.coverAssetId, photo.thumbnailAssetId));
+    if (photo.thumbnailAssetId) await transaction.update(profiles).set({ avatarAssetId: null, updatedAt: new Date() }).where(eq(profiles.avatarAssetId, photo.thumbnailAssetId));
     await transaction.delete(photos).where(eq(photos.id, id));
     for (const asset of assets) await transaction.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
   });
@@ -79,6 +86,11 @@ export async function getPhotos() {
 export async function getProjectCoverOptions() {
   await verifySession();
   return db.select({ id: photos.id, title: photos.title, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).orderBy(desc(photos.createdAt));
+}
+
+export async function getProfileAvatarOptions() {
+  await verifySession();
+  return db.select({ id: photos.id, title: photos.title, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).where(eq(photos.visibility, "public")).orderBy(desc(photos.createdAt));
 }
 
 export async function getPhoto(id: string) {
@@ -118,7 +130,17 @@ export async function bulkUpdatePhotos(formData: FormData) {
       for (const photo of selected) if (photo.albumId && photo.thumbnailAssetId) await transaction.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, photo.albumId), eq(albums.coverAssetId, photo.thumbnailAssetId)));
       await transaction.update(photos).set({ albumId: targetAlbumId }).where(inArray(photos.id, ids));
     });
-  } else await db.update(photos).set({ visibility: operation.data }).where(inArray(photos.id, ids));
+  } else if (operation.data === "private") {
+    const selected = await db.select({ thumbnailAssetId: photos.thumbnailAssetId }).from(photos).where(inArray(photos.id, ids));
+    const thumbnailIds = selected.map((photo) => photo.thumbnailAssetId).filter((id): id is string => Boolean(id));
+    await db.transaction(async (transaction) => {
+      await transaction.update(photos).set({ visibility: "private" }).where(inArray(photos.id, ids));
+      if (thumbnailIds.length) {
+        await transaction.update(profiles).set({ avatarAssetId: null, updatedAt: new Date() }).where(inArray(profiles.avatarAssetId, thumbnailIds));
+        await transaction.update(projects).set({ coverAssetId: null, updatedAt: new Date() }).where(inArray(projects.coverAssetId, thumbnailIds));
+      }
+    });
+  } else await db.update(photos).set({ visibility: "public" }).where(inArray(photos.id, ids));
   revalidatePath("/owner/gallery"); revalidatePath("/gallery");
 }
 
