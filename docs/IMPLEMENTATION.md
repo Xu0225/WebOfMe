@@ -2,6 +2,14 @@
 
 > 更新日期：2026-08-07
 
+## 可扩展主题系统
+
+- 内置 Cyber Obsidian、Midnight Minimal、跟随系统、Spider-Verse、Dark Knight 和 Anime Dream 六套主题。
+- 顶部外观菜单可即时切换主题，选择会保存在当前浏览器中。
+- 支持填写 HTTPS 图片地址或 `/public` 目录下的站内路径作为自定义背景，并可随时清除。
+- 支持通过 `?theme=spider`、`?theme=knight`、`?theme=anime` 等参数临时预览和分享主题，不覆盖浏览器内已保存的选择。
+- 新主题统一登记在 `src/lib/themes.ts`，便于继续增加节日、游戏、影视或个人摄影风格。
+
 ## 已完成
 
 - Next.js 16.3.0、React 19.2.8、TypeScript 6.0.3、Tailwind CSS 4.3.3 工程骨架。

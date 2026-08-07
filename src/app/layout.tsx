@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { themes } from "@/lib/themes";
 
 export const metadata: Metadata = {
   title: { default: "WebOfXu", template: "%s · WebOfXu" },
@@ -12,10 +13,11 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const themeIds = JSON.stringify(themes.map((theme) => theme.id));
   return (
     <html lang="zh-CN" data-theme="cyber" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{const t=localStorage.getItem("webofxu-theme");if(t==="cyber"||t==="minimal"||t==="system")document.documentElement.dataset.theme=t}catch{}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{const ids=${themeIds};const p=new URLSearchParams(location.search).get("theme");const s=localStorage.getItem("webofxu-theme");const t=ids.includes(p)?p:s;if(ids.includes(t))document.documentElement.dataset.theme=t;const b=localStorage.getItem("webofxu-theme-background");const unsafe=b&&[...b].some(c=>[10,13,34,39,92].includes(c.charCodeAt(0)));if(b&&(b.startsWith("/")||/^https?:\\/\\//i.test(b))&&!unsafe)document.documentElement.style.setProperty("--custom-background",'url("'+b+'")')}catch{}` }} />
       </head>
       <body>{children}</body>
     </html>
