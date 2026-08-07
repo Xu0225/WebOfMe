@@ -34,12 +34,16 @@ function commaList(value: string) {
   return [...new Set(value.split(/[，,]/).map((item) => item.trim()).filter(Boolean))].slice(0, 20);
 }
 
-function diaryValues(formData: FormData) {
-  const parsed = diaryInput.safeParse({ title: formValue(formData, "title") || "未命名日记", body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined, recordedAt: formValue(formData, "recordedAt") || undefined, tags: formValue(formData, "tags") });
+function parseDiaryValues(input: { title: string; body: string; mood?: string; recordedAt?: string; tags?: string }) {
+  const parsed = diaryInput.safeParse(input);
   if (!parsed.success) throw new Error("请检查标题、日期、标签和正文内容。");
   const recordedAt = parsed.data.recordedAt ? new Date(parsed.data.recordedAt) : new Date();
   if (Number.isNaN(recordedAt.getTime())) throw new Error("记录日期格式无效。");
   return { title: parsed.data.title, body: parsed.data.body, mood: parsed.data.mood, recordedAt, tags: commaList(parsed.data.tags ?? "") };
+}
+
+function diaryValues(formData: FormData) {
+  return parseDiaryValues({ title: formValue(formData, "title") || "未命名日记", body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined, recordedAt: formValue(formData, "recordedAt") || undefined, tags: formValue(formData, "tags") });
 }
 
 function projectValues(formData: FormData) {
@@ -63,22 +67,44 @@ export async function updateDiary(id: string, formData: FormData) {
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
 
-export async function trashDiary(id: string) {
+export async function autoSaveDiary(id: string, draft: { title: string; body: string; mood: string; recordedAt: string; tags: string }) {
   await verifySession();
-  await db.update(diaryEntries).set({ status: "trash", deletedAt: new Date(), updatedAt: new Date() }).where(eq(diaryEntries.id, id));
+  if (!z.string().uuid().safeParse(id).success) return { ok: false as const, message: "日记标识无效，请刷新页面后重试。" };
+  let input: ReturnType<typeof parseDiaryValues>;
+  try {
+    input = parseDiaryValues({ ...draft, title: draft.title || "未命名日记", mood: draft.mood || undefined, recordedAt: draft.recordedAt || undefined });
+  } catch {
+    return { ok: false as const, message: "请检查标题、日期、标签和正文内容。" };
+  }
+  try {
+    const savedAt = new Date();
+    const rows = await db.update(diaryEntries).set({ ...input, updatedAt: savedAt }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt))).returning({ id: diaryEntries.id });
+    if (!rows.length) return { ok: false as const, message: "日记不存在或已进入回收站。" };
+    return { ok: true as const, savedAt: savedAt.toISOString() };
+  } catch {
+    return { ok: false as const, message: "自动保存失败，请检查连接后重试。" };
+  }
+}
+
+export async function trashDiary(id: string, formData: FormData) {
+  await verifySession();
+  const input = diaryValues(formData);
+  await db.update(diaryEntries).set({ ...input, status: "trash", deletedAt: new Date(), updatedAt: new Date() }).where(eq(diaryEntries.id, id));
   revalidatePath("/owner"); revalidatePath("/owner/diary");
   redirect("/owner/diary");
 }
 
-export async function archiveDiary(id: string) {
+export async function archiveDiary(id: string, formData: FormData) {
   await verifySession();
-  await db.update(diaryEntries).set({ status: "archived", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
+  const input = diaryValues(formData);
+  await db.update(diaryEntries).set({ ...input, status: "archived", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
 
-export async function unarchiveDiary(id: string) {
+export async function unarchiveDiary(id: string, formData: FormData) {
   await verifySession();
-  await db.update(diaryEntries).set({ status: "draft", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
+  const input = diaryValues(formData);
+  await db.update(diaryEntries).set({ ...input, status: "draft", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
 

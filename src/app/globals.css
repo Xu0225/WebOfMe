@@ -80,6 +80,27 @@ button:focus-visible,a:focus-visible { outline:2px solid var(--accent);outline-o
 .source-links a { padding:7px 9px;border:1px solid var(--border);border-radius:8px;color:var(--accent);font-size:10px }
 .source-links a:hover { border-color:var(--accent);background:var(--accent-soft) }
 .record-form select { width:100%;padding:12px 13px;border:1px solid var(--border);border-radius:9px;background:var(--canvas);color:var(--text);line-height:1.7 }
+.diary-record-form { max-width:1000px }
+.diary-editor-toolbar { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;padding-bottom:14px;border-bottom:1px solid var(--border) }
+.editor-modes { display:flex;gap:5px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--canvas) }
+.editor-modes button { padding:7px 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer }
+.editor-modes button.active,.editor-modes button:hover { background:var(--accent-soft);color:var(--accent) }
+.autosave-state { display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--muted);font:10px var(--font-mono) }
+.autosave-state.saving { color:var(--accent) }.autosave-state.saved { color:#78dab3 }.autosave-state.error { color:var(--danger) }
+.autosave-state button { padding:5px 7px;border:1px solid currentColor;border-radius:7px;background:transparent;color:inherit;cursor:pointer }
+.markdown-editor { min-width:0;margin-top:7px }.markdown-editor.mode-split { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px }
+.markdown-input { min-width:0;display:grid;gap:7px }.markdown-input label { margin-top:0 }
+.markdown-input textarea { min-height:480px;resize:vertical;font:14px/1.75 var(--font-mono) }
+.markdown-preview { min-width:0;min-height:480px;overflow-wrap:anywhere;padding:16px 20px;border:1px solid var(--border);border-radius:9px;background:var(--canvas);color:var(--text);line-height:1.8 }
+.markdown-preview>span { display:block;margin-bottom:20px;color:var(--accent);font:9px var(--font-mono);letter-spacing:.12em }
+.markdown-preview h1,.markdown-preview h2,.markdown-preview h3 { margin:1.35em 0 .55em;line-height:1.25 }.markdown-preview h1:first-of-type,.markdown-preview h2:first-of-type,.markdown-preview h3:first-of-type { margin-top:0 }
+.markdown-preview h1 { font-size:28px }.markdown-preview h2 { font-size:22px }.markdown-preview h3 { font-size:18px }
+.markdown-preview p,.markdown-preview ul,.markdown-preview ol,.markdown-preview blockquote,.markdown-preview pre { margin:0 0 1em }
+.markdown-preview ul,.markdown-preview ol { padding-left:24px }.markdown-preview blockquote { padding:9px 14px;border-left:2px solid var(--accent);background:var(--accent-soft);color:var(--muted) }
+.markdown-preview code { padding:2px 5px;border-radius:5px;background:var(--surface-2);font:12px var(--font-mono) }.markdown-preview pre { overflow:auto;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2) }.markdown-preview pre code { padding:0;background:transparent }
+.markdown-preview a { color:var(--accent);text-decoration:underline;text-underline-offset:3px }.markdown-preview table { width:100%;border-collapse:collapse }.markdown-preview th,.markdown-preview td { padding:7px 9px;border:1px solid var(--border);text-align:left }
+.markdown-preview input[type="checkbox"] { width:auto;margin-right:7px;accent-color:var(--accent) }.markdown-empty { color:var(--muted) }
+@media(max-width:700px){.diary-editor-toolbar{align-items:flex-start;flex-direction:column}.autosave-state{justify-content:flex-start}.markdown-editor.mode-split{grid-template-columns:1fr}.markdown-input textarea,.markdown-preview{min-height:340px}}
 .publishing-panel { margin-top:18px;padding:18px;border:1px solid var(--border);border-radius:12px }
 .publishing-panel legend { padding:0 8px;color:var(--accent);font:10px var(--font-mono);letter-spacing:.1em }
 .field-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:13px }
