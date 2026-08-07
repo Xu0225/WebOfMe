@@ -77,3 +77,13 @@ pnpm release:check --production
 ```
 
 公网部署应在 Next.js 前使用 Caddy、nginx 或云平台反向代理终止 TLS，不要直接暴露 Node.js 进程。`BETTER_AUTH_URL` 与可信来源必须使用最终 HTTPS 域名；多实例使用同一 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` 和 `DEPLOYMENT_VERSION`。
+
+Passkey 还需要设置站点域：
+
+```dotenv
+SITE_URL=https://your-domain.example
+PASSKEY_RP_ID=your-domain.example
+PASSKEY_ORIGINS=https://your-domain.example
+```
+
+Passkey 与注册它的 RP ID 绑定。本机 `http://localhost` 可用于开发验证，但局域网 IP 的普通 HTTP 不是浏览器安全上下文，不能使用 Passkey。

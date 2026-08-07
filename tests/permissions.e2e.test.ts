@@ -58,6 +58,16 @@ test("two-factor challenge page is available without exposing owner content", as
   assert.doesNotMatch(html, /私人项目笔记/);
 });
 
+test("public metadata and passkey challenge endpoints are available", async () => {
+  const [robots, sitemap, passkey] = await Promise.all([fetch(`${baseUrl}/robots.txt`), fetch(`${baseUrl}/sitemap.xml`), fetch(`${baseUrl}/api/auth/passkey/generate-authenticate-options`)]);
+  assert.equal(robots.status, 200);
+  assert.match(await robots.text(), /Disallow: \/owner\//);
+  assert.equal(sitemap.status, 200);
+  assert.match(await sitemap.text(), new RegExp(`/projects/${slugs[1]}`));
+  assert.equal(passkey.status, 200);
+  assert.ok((await passkey.json()).challenge);
+});
+
 test("private media is denied and public media is readable", async () => {
   assert.equal((await fetch(`${baseUrl}/api/media/${assetIds[0]}`)).status, 401);
   const publicResponse = await fetch(`${baseUrl}/api/media/${assetIds[1]}`);

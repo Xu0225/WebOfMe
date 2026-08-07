@@ -39,6 +39,14 @@ function encryptionCheck() {
   add(valid ? "pass" : production ? "fail" : "warn", "Server Action 密钥", valid ? "固定加密密钥格式有效。" : "多实例或滚动部署前设置有效 Base64 AES 密钥。");
 }
 
+function passkeyCheck() {
+  const rpId = process.env.PASSKEY_RP_ID ?? "";
+  const origins = (process.env.PASSKEY_ORIGINS ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  const validRpId = Boolean(rpId) && !rpId.includes(":") && !rpId.includes("/");
+  const secureOrigins = origins.length > 0 && origins.every((origin) => origin.startsWith("https://") || origin.startsWith("http://localhost"));
+  add(validRpId && secureOrigins ? "pass" : production ? "fail" : "warn", "Passkey 域配置", validRpId && secureOrigins ? `${rpId} · ${origins.length} 个允许来源` : "生产部署前设置 PASSKEY_RP_ID 和 HTTPS PASSKEY_ORIGINS。");
+}
+
 async function backupCheck() {
   const root = path.join(process.cwd(), "backups");
   try {
@@ -62,7 +70,7 @@ async function runtimeChecks() {
 }
 
 async function main() {
-  secretCheck(); urlChecks(); databaseCheck(); encryptionCheck(); await backupCheck(); await runtimeChecks();
+  secretCheck(); urlChecks(); databaseCheck(); encryptionCheck(); passkeyCheck(); await backupCheck(); await runtimeChecks();
   for (const item of checks) console.log(`${item.level === "pass" ? "PASS" : item.level === "warn" ? "WARN" : "FAIL"}  ${item.name} — ${item.detail}`);
   const failures = checks.filter((item) => item.level === "fail").length;
   console.log(JSON.stringify({ ok: failures === 0, mode: production ? "production" : "local", passed: checks.filter((item) => item.level === "pass").length, warnings: checks.filter((item) => item.level === "warn").length, failures }));

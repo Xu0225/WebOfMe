@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { passkey } from "@better-auth/passkey";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { Pool } from "pg";
@@ -8,6 +9,8 @@ const authSecret = process.env.BETTER_AUTH_SECRET;
 const authUrl = process.env.BETTER_AUTH_URL;
 if (!databaseUrl || !authSecret || !authUrl) throw new Error("BETTER_AUTH_URL, BETTER_AUTH_SECRET and DATABASE_URL are required");
 const trustedOrigins = [authUrl, ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",").map((origin) => origin.trim()).filter(Boolean) ?? [])];
+const passkeyOrigins = process.env.PASSKEY_ORIGINS?.split(",").map((origin) => origin.trim()).filter(Boolean) ?? trustedOrigins;
+const passkeyRpId = process.env.PASSKEY_RP_ID || new URL(authUrl).hostname;
 
 const globalForAuth = globalThis as unknown as { webofxuAuthPool?: Pool };
 const pool = globalForAuth.webofxuAuthPool ?? new Pool({ connectionString: databaseUrl, max: 10 });
@@ -30,5 +33,5 @@ export const auth = betterAuth({
     max: 100,
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
-  plugins: [twoFactor({ issuer: "WebOfXu", totpOptions: { digits: 6, period: 30 }, backupCodeOptions: { amount: 10, length: 10 }, accountLockout: { enabled: true, maxFailedAttempts: 8, durationSeconds: 900 } }), nextCookies()],
+  plugins: [passkey({ rpID: passkeyRpId, rpName: "WebOfXu", origin: passkeyOrigins }), twoFactor({ issuer: "WebOfXu", totpOptions: { digits: 6, period: 30 }, backupCodeOptions: { amount: 10, length: 10 }, accountLockout: { enabled: true, maxFailedAttempts: 8, durationSeconds: 900 } }), nextCookies()],
 });
