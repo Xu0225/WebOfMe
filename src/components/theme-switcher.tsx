@@ -4,6 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { isTheme, themes, type Theme } from "@/lib/themes";
 const themeEvent = "webofxu-theme-change";
 const backgroundKey = "webofxu-theme-background";
+const accentKey = "webofxu-theme-accent";
+const strengthKey = "webofxu-theme-background-strength";
+type BackgroundStrength = "soft" | "balanced" | "vivid";
 
 function readTheme(): Theme {
   const preview = new URLSearchParams(window.location.search).get("theme");
@@ -53,10 +56,41 @@ function applyBackground(value: string) {
   return cleaned;
 }
 
+function accentContrast(value: string) {
+  const [red, green, blue] = [value.slice(1, 3), value.slice(3, 5), value.slice(5, 7)].map((part) => Number.parseInt(part, 16));
+  return (red * 299 + green * 587 + blue * 114) / 1000 < 145 ? "#ffffff" : "#061311";
+}
+
+function applyAccent(value: string) {
+  const accent = /^#[0-9a-f]{6}$/i.test(value) ? value : "";
+  for (const property of ["--accent", "--accent-soft", "--glow", "--accent-contrast"]) document.documentElement.style.removeProperty(property);
+  if (accent) {
+    document.documentElement.style.setProperty("--accent", accent);
+    document.documentElement.style.setProperty("--accent-soft", `color-mix(in srgb, ${accent} 12%, transparent)`);
+    document.documentElement.style.setProperty("--glow", `color-mix(in srgb, ${accent} 20%, transparent)`);
+    document.documentElement.style.setProperty("--accent-contrast", accentContrast(accent));
+    window.localStorage.setItem(accentKey, accent);
+  } else window.localStorage.removeItem(accentKey);
+  return accent;
+}
+
+function applyStrength(value: BackgroundStrength | "") {
+  const strengths = { soft: [88, 97], balanced: [72, 92], vivid: [48, 78] } as const;
+  document.documentElement.style.removeProperty("--image-shade-top");
+  document.documentElement.style.removeProperty("--image-shade-bottom");
+  if (value) {
+    document.documentElement.style.setProperty("--image-shade-top", `${strengths[value][0]}%`);
+    document.documentElement.style.setProperty("--image-shade-bottom", `${strengths[value][1]}%`);
+    window.localStorage.setItem(strengthKey, value);
+  } else window.localStorage.removeItem(strengthKey);
+}
+
 export function ThemeSwitcher() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, readServerTheme);
   const [open, setOpen] = useState(false);
   const [background, setBackground] = useState("");
+  const [accent, setAccent] = useState("#6ee7d8");
+  const [strength, setStrength] = useState<BackgroundStrength>("balanced");
 
   function choose(next: Theme) {
     const url = new URL(window.location.href);
@@ -69,7 +103,12 @@ export function ThemeSwitcher() {
   }
 
   function toggle() {
-    if (!open) setBackground(readBackground());
+    if (!open) {
+      setBackground(readBackground());
+      setAccent(window.localStorage.getItem(accentKey) ?? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ?? "#6ee7d8");
+      const savedStrength = window.localStorage.getItem(strengthKey);
+      setStrength(savedStrength === "soft" || savedStrength === "vivid" ? savedStrength : "balanced");
+    }
     setOpen((value) => !value);
   }
 
@@ -90,6 +129,11 @@ export function ThemeSwitcher() {
             <div><input id="theme-background" value={background} onChange={(event) => setBackground(event.target.value)} placeholder="https://… 或 /images/bg.webp" /><button type="submit">应用</button></div>
             <button className="clear-background" type="button" onClick={() => { applyBackground(""); setBackground(""); }}>清除背景</button>
           </form>
+          <div className="theme-customization">
+            <label htmlFor="theme-accent">自定义强调色</label><input id="theme-accent" type="color" value={accent} onChange={(event) => { setAccent(event.target.value); applyAccent(event.target.value); }} />
+            <label htmlFor="theme-strength">背景图片强度</label><select id="theme-strength" value={strength} onChange={(event) => { const value = event.target.value as BackgroundStrength; setStrength(value); applyStrength(value); }}><option value="soft">柔和</option><option value="balanced">平衡</option><option value="vivid">鲜明</option></select>
+            <button type="button" onClick={() => { applyAccent(""); applyStrength(""); applyBackground(""); setBackground(""); setAccent(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()); setStrength("balanced"); }}>恢复主题默认外观</button>
+          </div>
         </div>
       ) : null}
     </div>
