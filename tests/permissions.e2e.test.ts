@@ -23,7 +23,7 @@ test.before(async () => {
   await Promise.all(storageKeys.map((key, index) => writeFile(path.join(mediaRoot, key), `permission-${index}`)));
   await pool.query("INSERT INTO media_assets (id, storage_key, mime_type, byte_size) VALUES ($1,$2,'text/plain',12),($3,$4,'text/plain',12)", [assetIds[0], storageKeys[0], assetIds[1], storageKeys[1]]);
   await pool.query("INSERT INTO photos (id, original_asset_id, visibility) VALUES ($1,$2,'private'),($3,$4,'public')", [photoIds[0], assetIds[0], photoIds[1], assetIds[1]]);
-  await pool.query("INSERT INTO projects (id, slug, title, short_description, body, status, visibility) VALUES ($1,$2,'Private test','hidden','','draft','private'),($3,$4,'Public test','visible','safe **Markdown**','published','public')", [projectIds[0], slugs[0], projectIds[1], slugs[1]]);
+  await pool.query("INSERT INTO projects (id, slug, title, short_description, body, tags, status, visibility) VALUES ($1,$2,'Private test','hidden','', '[\"permission-filter\"]'::jsonb,'draft','private'),($3,$4,'Public test','visible','safe **Markdown**','[\"permission-filter\"]'::jsonb,'published','public')", [projectIds[0], slugs[0], projectIds[1], slugs[1]]);
 });
 
 test.after(async () => {
@@ -90,6 +90,14 @@ test("only published public projects are exposed", async () => {
 
 test("public search finds public projects without leaking private matches", async () => {
   const response = await fetch(`${baseUrl}/search?q=test`);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Public test/);
+  assert.doesNotMatch(html, /Private test/);
+});
+
+test("project tag filters only include matching public projects", async () => {
+  const response = await fetch(`${baseUrl}/projects?tag=permission-filter`);
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /Public test/);
