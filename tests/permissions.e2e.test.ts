@@ -51,7 +51,7 @@ test("anonymous owner routes redirect to login", async () => {
 });
 
 test("anonymous data exports are rejected", async () => {
-  for (const format of ["json", "diary-markdown", "photo-manifest"]) assert.equal((await fetch(`${baseUrl}/api/owner/export?format=${format}`)).status, 401);
+  for (const format of ["json", "diary-markdown", "photo-manifest", "archive"]) assert.equal((await fetch(`${baseUrl}/api/owner/export?format=${format}`)).status, 401);
 });
 
 test("two-factor challenge page is available without exposing owner content", async () => {
