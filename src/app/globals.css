@@ -95,5 +95,6 @@ button:focus-visible,a:focus-visible { outline:2px solid var(--accent);outline-o
 .recent-panel div>a { display:flex;justify-content:space-between;gap:15px;padding:10px 0;border-bottom:1px solid var(--border);color:var(--text);font-size:12px }.recent-panel time,.recent-panel div>a span { color:var(--muted);font-size:10px }
 .system-panel { margin-top:0 }.profile-form { max-width:900px }.compact-form { margin-bottom:18px }
 .project-links { margin-top:18px }.project-links a,.social-links a { padding:9px 12px;border:1px solid var(--border);border-radius:9px;color:var(--accent);font-size:11px }
+.resume-layout aside p { white-space:pre-line }
 @media(max-width:900px){.dashboard-cards{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}.album-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.album-grid{grid-template-columns:1fr}.section-toolbar{align-items:flex-start;gap:12px;flex-direction:column}.toolbar-actions{width:100%}.toolbar-actions .button{flex:1;text-align:center}}
