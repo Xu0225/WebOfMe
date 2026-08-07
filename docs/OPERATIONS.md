@@ -60,3 +60,20 @@ pnpm backup:restore backups/<UTC 时间> --confirm
 ## 健康检查
 
 `GET /api/health` 检查应用与数据库连接。正常返回 HTTP 200 和 `status: ok`；数据库不可用时返回 HTTP 503。局域网进程监控可每分钟调用一次该地址。
+
+## 发布前检查
+
+本地/局域网检查：
+
+```powershell
+pnpm release:check
+```
+
+公网生产检查会额外强制 HTTPS、非默认数据库密码和固定的 Server Action 加密密钥：
+
+```powershell
+$env:RELEASE_BASE_URL="https://your-domain.example"
+pnpm release:check --production
+```
+
+公网部署应在 Next.js 前使用 Caddy、nginx 或云平台反向代理终止 TLS，不要直接暴露 Node.js 进程。`BETTER_AUTH_URL` 与可信来源必须使用最终 HTTPS 域名；多实例使用同一 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` 和 `DEPLOYMENT_VERSION`。

@@ -37,15 +37,25 @@ test.after(async () => {
 test("health endpoint reports ready", async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.equal((await response.json()).status, "ok");
 });
 
 test("anonymous owner routes redirect to login", async () => {
-  for (const route of ["/owner", `/owner/projects/${projectIds[0]}/preview`]) {
+  for (const route of ["/owner", "/owner/security", `/owner/projects/${projectIds[0]}/preview`]) {
     const response = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
     assert.ok([302, 303, 307, 308].includes(response.status));
     assert.match(response.headers.get("location") ?? "", /\/login/);
   }
+});
+
+test("two-factor challenge page is available without exposing owner content", async () => {
+  const response = await fetch(`${baseUrl}/login/two-factor`);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /双因素验证/);
+  assert.doesNotMatch(html, /私人项目笔记/);
 });
 
 test("private media is denied and public media is readable", async () => {

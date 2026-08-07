@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, ilike } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { isChatConfigured, isEmbeddingConfigured } from "@/lib/ai-provider";
 import { rebuildPublicProjectKnowledge } from "./knowledge-service";
-import { knowledgeChunks, knowledgeDocuments, projects } from "./schema";
+import { findPublicKnowledge } from "./retrieval-service";
+import { knowledgeChunks, knowledgeDocuments } from "./schema";
 
 export async function rebuildPublicKnowledge() {
   await verifySession();
@@ -17,37 +18,20 @@ export async function rebuildPublicKnowledge() {
 export async function getKnowledgeSummary() {
   await verifySession();
   const documents = await db.select({ id: knowledgeDocuments.id, title: knowledgeDocuments.title, syncStatus: knowledgeDocuments.syncStatus, visibility: knowledgeDocuments.visibility }).from(knowledgeDocuments).where(and(eq(knowledgeDocuments.visibility, "public"), eq(knowledgeDocuments.aiScope, "public")));
-  return { documents, configured: isChatConfigured(), embeddingsConfigured: isEmbeddingConfigured() };
+  const [{ embedded, chunks }] = await db.select({ embedded: sql<number>`count(*) filter (where ${knowledgeChunks.embedding} is not null)::int`, chunks: sql<number>`count(*)::int` }).from(knowledgeChunks);
+  return { documents, configured: isChatConfigured(), embeddingsConfigured: isEmbeddingConfigured(), embedded, chunks };
 }
 
-export async function findPublicKnowledge(question: string) {
-  const latinWords = question.toLowerCase().match(/[a-z0-9][a-z0-9+#.-]+/g) ?? [];
-  const cjkRuns = question.match(/[\u3400-\u9fff]+/g) ?? [];
-  const cjkPairs = cjkRuns.flatMap((run) => Array.from({ length: Math.max(0, run.length - 1) }, (_, index) => run.slice(index, index + 2)));
-  const words = [...new Set([...latinWords, ...cjkPairs])].filter((word) => word.length > 1).slice(0, 8);
-
-  const selectMatches = (word?: string) => db.select({
-    title: knowledgeDocuments.title,
-    content: knowledgeChunks.content,
-    sourceId: knowledgeDocuments.sourceId,
-    slug: projects.slug,
-  }).from(knowledgeChunks)
-    .innerJoin(knowledgeDocuments, eq(knowledgeDocuments.id, knowledgeChunks.documentId))
-    .innerJoin(projects, eq(projects.id, knowledgeDocuments.sourceId))
-    .where(and(
-      eq(knowledgeDocuments.sourceType, "project"),
-      eq(knowledgeDocuments.visibility, "public"),
-      eq(knowledgeDocuments.aiScope, "public"),
-      eq(projects.status, "published"),
-      eq(projects.visibility, "public"),
-      ...(word ? [ilike(knowledgeChunks.content, `%${word}%`)] : []),
-    )).limit(4);
-
-  const matches = words.length ? (await Promise.all(words.map((word) => selectMatches(word)))).flat() : [];
-  const candidates = matches.length ? matches : await selectMatches();
-  return [...new Map(candidates.map((item) => [`${item.sourceId}:${item.content}`, {
-    title: item.title,
-    content: item.content,
-    href: `/projects/${item.slug}`,
-  }])).values()].slice(0, 8);
+export async function evaluatePublicRetrieval() {
+  await verifySession();
+  const cases = await db.select({ sourceId: knowledgeDocuments.sourceId, question: knowledgeDocuments.title }).from(knowledgeDocuments).where(and(eq(knowledgeDocuments.visibility, "public"), eq(knowledgeDocuments.aiScope, "public"), isNotNull(knowledgeDocuments.syncedAt))).limit(10);
+  if (!cases.length) return { ok: false as const, message: "没有可评估的公开知识。" };
+  let top1 = 0; let top3 = 0; let mode: "keyword" | "hybrid" = "keyword";
+  for (const item of cases) {
+    const result = await findPublicKnowledge(item.question);
+    mode = result.mode;
+    if (result.items[0]?.sourceId === item.sourceId) top1 += 1;
+    if (result.items.slice(0, 3).some((candidate) => candidate.sourceId === item.sourceId)) top3 += 1;
+  }
+  return { ok: true as const, mode, cases: cases.length, top1: Math.round(top1 / cases.length * 100), top3: Math.round(top3 / cases.length * 100), evaluatedAt: new Date().toISOString() };
 }

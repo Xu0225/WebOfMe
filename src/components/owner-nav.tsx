@@ -2,6 +2,6 @@ import Link from "next/link";
 import { SignOutButton } from "./sign-out-button";
 
 export function OwnerNav({ active }: { active: string }) {
-  const items = [["dashboard", "⌂　概览", "/owner"], ["diary", "▤　日记", "/owner/diary"], ["gallery", "▦　相册", "/owner/gallery"], ["projects", "◇　项目", "/owner/projects"], ["profile", "◎　个人资料", "/owner/profile"], ["knowledge", "✦　知识库", "/owner/knowledge"]];
+  const items = [["dashboard", "⌂　概览", "/owner"], ["diary", "▤　日记", "/owner/diary"], ["gallery", "▦　相册", "/owner/gallery"], ["projects", "◇　项目", "/owner/projects"], ["profile", "◎　个人资料", "/owner/profile"], ["knowledge", "✦　知识库", "/owner/knowledge"], ["security", "◆　安全", "/owner/security"]];
   return <aside className="owner-sidebar"><div className="owner-brand"><span>X</span><b>私人空间</b></div><nav>{items.map(([id,label,href])=><Link key={id} className={active===id?"active":""} href={href}>{label}</Link>)}</nav><Link className="public-link" href="/">↗ 查看公开站点</Link><SignOutButton /></aside>;
 }

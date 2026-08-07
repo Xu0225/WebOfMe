@@ -6,6 +6,9 @@ const baseUrl = (process.env.AI_BASE_URL || "").replace(/\/$/, "");
 const apiKey = process.env.AI_API_KEY;
 const chatModel = process.env.AI_CHAT_MODEL;
 const embeddingModel = process.env.AI_EMBEDDING_MODEL;
+const embeddingBaseUrl = (process.env.AI_EMBEDDING_BASE_URL || baseUrl).replace(/\/$/, "");
+const embeddingApiKey = process.env.AI_EMBEDDING_API_KEY || apiKey;
+const embeddingDimensions = Number.parseInt(process.env.AI_EMBEDDING_DIMENSIONS || "1536", 10);
 const timeoutSeconds = Number.parseInt(process.env.AI_TIMEOUT_SECONDS || "30", 10);
 const timeoutMs = Math.min(Math.max(Number.isFinite(timeoutSeconds) ? timeoutSeconds : 30, 5), 300) * 1_000;
 
@@ -18,7 +21,7 @@ export function isChatConfigured() {
 }
 
 export function isEmbeddingConfigured() {
-  return Boolean(baseUrl && apiKey && embeddingModel);
+  return Boolean(embeddingBaseUrl && embeddingApiKey && embeddingModel && embeddingDimensions === 1536);
 }
 
 async function request(path: string, body: unknown) {
@@ -29,11 +32,15 @@ async function request(path: string, body: unknown) {
 }
 
 export async function embed(texts: string[]) {
-  if (!embeddingModel) return null;
-  const result = await request("/embeddings", { model: embeddingModel, input: texts });
+  if (!isEmbeddingConfigured() || !embeddingModel || !embeddingApiKey) return null;
+  const response = await fetch(`${embeddingBaseUrl}/embeddings`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${embeddingApiKey}` }, body: JSON.stringify({ model: embeddingModel, input: texts, dimensions: embeddingDimensions }), signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+  if (!response.ok) throw new Error(`Embedding provider returned ${response.status}`);
+  const result = await response.json() as Record<string, unknown>;
   const data = result?.data;
-  if (!Array.isArray(data)) return null;
-  return data.map((item) => Array.isArray((item as { embedding?: unknown }).embedding) ? (item as { embedding: number[] }).embedding : []).filter((item) => item.length > 0);
+  if (!Array.isArray(data) || data.length !== texts.length) throw new Error("Embedding provider returned an unexpected item count.");
+  const vectors = [...data].sort((left, right) => Number((left as { index?: unknown }).index ?? 0) - Number((right as { index?: unknown }).index ?? 0)).map((item) => (item as { embedding?: unknown }).embedding);
+  if (!vectors.every((vector): vector is number[] => Array.isArray(vector) && vector.length === embeddingDimensions && vector.every(Number.isFinite))) throw new Error(`Embedding provider must return ${embeddingDimensions}-dimension numeric vectors.`);
+  return vectors;
 }
 
 export async function chat(messages: ChatMessage[]) {

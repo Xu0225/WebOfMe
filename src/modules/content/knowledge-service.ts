@@ -18,14 +18,18 @@ export async function syncPublicProjectKnowledge(projectId: string) {
 
   const pieces = splitIntoChunks(`${project.title}\n${project.shortDescription}\n${project.body}`);
   if (!pieces.length) return;
-  const vectors = isEmbeddingConfigured() ? await embed(pieces) : null;
+  let vectors: number[][] | null = null;
+  let syncStatus = "ready";
+  if (isEmbeddingConfigured()) {
+    try { vectors = await embed(pieces); } catch { syncStatus = "degraded"; }
+  }
   const [document] = await db.insert(knowledgeDocuments).values({
     sourceType: "project",
     sourceId: project.id,
     title: project.title,
     visibility: "public",
     aiScope: "public",
-    syncStatus: "ready",
+    syncStatus,
     sourceUpdatedAt: project.updatedAt,
     syncedAt: new Date(),
   }).returning({ id: knowledgeDocuments.id });

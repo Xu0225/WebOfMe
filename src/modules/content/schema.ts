@@ -136,4 +136,4 @@ export const knowledgeChunks = pgTable("knowledge_chunks", {
   embedding: vector("embedding", { dimensions: 1536 }),
   metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [index("knowledge_chunks_document_idx").on(table.documentId)]);
+}, (table) => [index("knowledge_chunks_document_idx").on(table.documentId), index("knowledge_chunks_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops"))]);

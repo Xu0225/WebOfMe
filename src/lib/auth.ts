@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { Pool } from "pg";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -29,5 +30,5 @@ export const auth = betterAuth({
     max: 100,
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
-  plugins: [nextCookies()],
+  plugins: [twoFactor({ issuer: "WebOfXu", totpOptions: { digits: 6, period: 30 }, backupCodeOptions: { amount: 10, length: 10 }, accountLockout: { enabled: true, maxFailedAttempts: 8, durationSeconds: 900 } }), nextCookies()],
 });
