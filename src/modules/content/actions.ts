@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, ilike, isNull, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, isNotNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -127,7 +127,7 @@ export async function getDiaryEntries(filters?: { query?: string; status?: "acti
   const query = filters?.query?.trim();
   const status = filters?.status ?? "active";
   const statusFilter = status === "trash" ? isNotNull(diaryEntries.deletedAt) : and(isNull(diaryEntries.deletedAt), status === "archived" ? eq(diaryEntries.status, "archived") : or(eq(diaryEntries.status, "draft"), eq(diaryEntries.status, "published")));
-  return db.select({ id: diaryEntries.id, title: diaryEntries.title, body: diaryEntries.body, mood: diaryEntries.mood, tags: diaryEntries.tags, recordedAt: diaryEntries.recordedAt, status: diaryEntries.status }).from(diaryEntries).where(and(statusFilter, query ? or(ilike(diaryEntries.title, `%${query}%`), ilike(diaryEntries.body, `%${query}%`), ilike(diaryEntries.mood, `%${query}%`)) : undefined)).orderBy(diaryEntries.recordedAt);
+  return db.select({ id: diaryEntries.id, title: diaryEntries.title, body: diaryEntries.body, mood: diaryEntries.mood, tags: diaryEntries.tags, recordedAt: diaryEntries.recordedAt, status: diaryEntries.status }).from(diaryEntries).where(and(statusFilter, query ? or(ilike(diaryEntries.title, `%${query}%`), ilike(diaryEntries.body, `%${query}%`), ilike(diaryEntries.mood, `%${query}%`)) : undefined)).orderBy(desc(diaryEntries.recordedAt));
 }
 
 export async function getDiaryEntry(id: string) {
