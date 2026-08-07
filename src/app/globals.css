@@ -83,3 +83,17 @@ button:focus-visible,a:focus-visible { outline:2px solid var(--accent);outline-o
 .journal-search { display:flex;gap:6px }
 .journal-search input { min-width:0;flex:1 }
 .journal-search button { width:36px;border:1px solid var(--border);border-radius:9px;background:var(--canvas);color:var(--accent);cursor:pointer }
+.toolbar-actions,.project-links,.social-links { display:flex;flex-wrap:wrap;gap:10px;align-items:center }
+.subsection-title { margin:28px 0 14px;font-size:18px }
+.album-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px }
+.album-card { min-height:130px;display:flex;align-items:flex-start;gap:15px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--surface);transition:.2s }
+.album-card:hover { transform:translateY(-2px);border-color:var(--accent) }
+.album-card>span { color:var(--accent);font-size:24px }.album-card b { color:var(--text) }.album-card p,.album-card small { color:var(--muted);font-size:11px }.album-card p { margin:8px 0 }
+.dashboard-cards { grid-template-columns:repeat(4,1fr) }
+.dashboard-grid { display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:15px }
+.recent-panel { align-items:flex-start }.recent-panel>div { width:100% }.recent-panel h2 { margin:9px 0 16px }
+.recent-panel div>a { display:flex;justify-content:space-between;gap:15px;padding:10px 0;border-bottom:1px solid var(--border);color:var(--text);font-size:12px }.recent-panel time,.recent-panel div>a span { color:var(--muted);font-size:10px }
+.system-panel { margin-top:0 }.profile-form { max-width:900px }.compact-form { margin-bottom:18px }
+.project-links { margin-top:18px }.project-links a,.social-links a { padding:9px 12px;border:1px solid var(--border);border-radius:9px;color:var(--accent);font-size:11px }
+@media(max-width:900px){.dashboard-cards{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}.album-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.album-grid{grid-template-columns:1fr}.section-toolbar{align-items:flex-start;gap:12px;flex-direction:column}.toolbar-actions{width:100%}.toolbar-actions .button{flex:1;text-align:center}}

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { PageIntro, PublicShell } from "@/components/public-shell";
+import { getPublicProfile } from "@/modules/content/profile-queries";
 
 export const metadata: Metadata = { title: "简历" };
 
-const experience = [
-  { time:"待配置", role:"最近经历", org:"组织 / 团队", text:"这里将展示你的职责、关键工作和可验证成果。" },
-  { time:"待配置", role:"过往经历", org:"组织 / 团队", text:"简历内容会从私人后台维护，而不是写死在页面代码中。" },
-];
+export const dynamic = "force-dynamic";
 
-export default function ResumePage() {
-  return <PublicShell><div className="resume-head"><PageIntro eyebrow="PROFILE / RESUME" title="经历与能力">当前内容为结构占位，之后可在私人后台替换为真实资料。</PageIntro><span className="print-hint">浏览器打印 / PDF ↗</span></div><div className="resume-layout"><aside><section><span>FOCUS</span><p>产品工程<br />Web 系统<br />AI 应用</p></section><section><span>CONTACT</span><p>待配置邮箱<br />待配置城市</p></section></aside><div><section className="resume-section"><h2>经历</h2>{experience.map(item=><article key={item.role}><time>{item.time}</time><div><h3>{item.role}</h3><b>{item.org}</b><p>{item.text}</p></div></article>)}</section><section className="resume-section"><h2>技能</h2><div className="skill-groups"><div><b>工程</b><p>TypeScript · React · Next.js · PostgreSQL</p></div><div><b>智能应用</b><p>RAG · 向量检索 · 模型集成 · 评估</p></div><div><b>产品</b><p>需求设计 · 原型 · 交互 · 系统规划</p></div></div></section></div></div></PublicShell>;
+export default async function ResumePage() {
+  const profile = await getPublicProfile();
+  return <PublicShell><div className="resume-head"><PageIntro eyebrow="PROFILE / RESUME" title="经历与能力">{profile.summary}</PageIntro><span className="print-hint">浏览器打印 / PDF ↗</span></div><div className="resume-layout"><aside><section><span>FOCUS</span><p>{profile.focusAreas.join("\n")}</p></section><section><span>CONTACT</span><p>{[profile.publicEmail, profile.city].filter(Boolean).join("\n") || "暂未公开"}</p></section></aside><div><section className="resume-section"><h2>经历</h2>{profile.experiences.map(item=><article key={`${item.time}-${item.role}`}><time>{item.time}</time><div><h3>{item.role}</h3><b>{item.organization}</b><p>{item.description}</p></div></article>)}{profile.experiences.length === 0 ? <p className="empty-state">经历内容正在整理中。</p> : null}</section>{profile.educations.length ? <section className="resume-section"><h2>教育</h2>{profile.educations.map(item=><article key={`${item.time}-${item.school}`}><time>{item.time}</time><div><h3>{item.program}</h3><b>{item.school}</b><p>{item.description}</p></div></article>)}</section> : null}<section className="resume-section"><h2>技能</h2><div className="skill-groups">{profile.skills.map(group=><div key={group.category}><b>{group.category}</b><p>{group.items.join(" · ")}</p></div>)}</div></section></div></div></PublicShell>;
 }

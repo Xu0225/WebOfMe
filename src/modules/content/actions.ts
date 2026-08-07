@@ -7,14 +7,16 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { syncPublicProjectKnowledge } from "./knowledge-service";
-import { diaryEntries, projects } from "./schema";
+import { diaryEntries, knowledgeDocuments, projects } from "./schema";
 
 const diaryInput = z.object({
   title: z.string().trim().min(1).max(160),
   body: z.string().max(100_000),
   mood: z.string().trim().max(32).optional(),
+  recordedAt: z.string().trim().max(40).optional(),
+  tags: z.string().max(1000).optional(),
 });
-const projectInput = z.object({ title: z.string().trim().min(1).max(160), slug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/), shortDescription: z.string().trim().min(1).max(500), body: z.string().max(100_000) });
+const projectInput = z.object({ title: z.string().trim().min(1).max(160), slug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/), shortDescription: z.string().trim().min(1).max(500), body: z.string().max(100_000), tags: z.string().max(1000), repositoryUrl: z.union([z.literal(""), z.string().url().max(500)]), demoUrl: z.union([z.literal(""), z.string().url().max(500)]) });
 const projectPublishingInput = z.object({
   status: z.enum(["draft", "published", "archived"]),
   visibility: z.enum(["public", "private", "draft"]),
@@ -28,20 +30,36 @@ function formValue(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function commaList(value: string) {
+  return [...new Set(value.split(/[，,]/).map((item) => item.trim()).filter(Boolean))].slice(0, 20);
+}
+
+function diaryValues(formData: FormData) {
+  const parsed = diaryInput.safeParse({ title: formValue(formData, "title") || "未命名日记", body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined, recordedAt: formValue(formData, "recordedAt") || undefined, tags: formValue(formData, "tags") });
+  if (!parsed.success) throw new Error("请检查标题、日期、标签和正文内容。");
+  const recordedAt = parsed.data.recordedAt ? new Date(parsed.data.recordedAt) : new Date();
+  if (Number.isNaN(recordedAt.getTime())) throw new Error("记录日期格式无效。");
+  return { title: parsed.data.title, body: parsed.data.body, mood: parsed.data.mood, recordedAt, tags: commaList(parsed.data.tags ?? "") };
+}
+
+function projectValues(formData: FormData) {
+  const parsed = projectInput.safeParse({ title: formValue(formData, "title"), slug: formValue(formData, "slug"), shortDescription: formValue(formData, "shortDescription"), body: formValue(formData, "body"), tags: formValue(formData, "tags"), repositoryUrl: formValue(formData, "repositoryUrl"), demoUrl: formValue(formData, "demoUrl") });
+  if (!parsed.success) throw new Error("请检查项目标题、英文 slug、描述和链接。");
+  return { ...parsed.data, tags: commaList(parsed.data.tags), repositoryUrl: parsed.data.repositoryUrl || null, demoUrl: parsed.data.demoUrl || null };
+}
+
 export async function createDiary(formData: FormData) {
   await verifySession();
-  const input = diaryInput.safeParse({ title: formValue(formData, "title") || "未命名日记", body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined });
-  if (!input.success) throw new Error("请检查标题和正文内容。");
-  const [entry] = await db.insert(diaryEntries).values({ title: input.data.title, body: input.data.body, mood: input.data.mood, status: "draft", visibility: "private", aiScope: "none" }).returning({ id: diaryEntries.id });
+  const input = diaryValues(formData);
+  const [entry] = await db.insert(diaryEntries).values({ ...input, status: "draft", visibility: "private", aiScope: "none" }).returning({ id: diaryEntries.id });
   revalidatePath("/owner"); revalidatePath("/owner/diary");
   redirect(`/owner/diary/${entry.id}`);
 }
 
 export async function updateDiary(id: string, formData: FormData) {
   await verifySession();
-  const input = diaryInput.safeParse({ title: formValue(formData, "title"), body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined });
-  if (!input.success) throw new Error("请检查标题和正文内容。");
-  await db.update(diaryEntries).set({ title: input.data.title, body: input.data.body, mood: input.data.mood, updatedAt: new Date() }).where(eq(diaryEntries.id, id));
+  const input = diaryValues(formData);
+  await db.update(diaryEntries).set({ ...input, updatedAt: new Date() }).where(eq(diaryEntries.id, id));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
 
@@ -83,7 +101,7 @@ export async function getDiaryEntries(filters?: { query?: string; status?: "acti
   const query = filters?.query?.trim();
   const status = filters?.status ?? "active";
   const statusFilter = status === "trash" ? isNotNull(diaryEntries.deletedAt) : and(isNull(diaryEntries.deletedAt), status === "archived" ? eq(diaryEntries.status, "archived") : or(eq(diaryEntries.status, "draft"), eq(diaryEntries.status, "published")));
-  return db.select({ id: diaryEntries.id, title: diaryEntries.title, body: diaryEntries.body, mood: diaryEntries.mood, recordedAt: diaryEntries.recordedAt, status: diaryEntries.status }).from(diaryEntries).where(and(statusFilter, query ? or(ilike(diaryEntries.title, `%${query}%`), ilike(diaryEntries.body, `%${query}%`), ilike(diaryEntries.mood, `%${query}%`)) : undefined)).orderBy(diaryEntries.recordedAt);
+  return db.select({ id: diaryEntries.id, title: diaryEntries.title, body: diaryEntries.body, mood: diaryEntries.mood, tags: diaryEntries.tags, recordedAt: diaryEntries.recordedAt, status: diaryEntries.status }).from(diaryEntries).where(and(statusFilter, query ? or(ilike(diaryEntries.title, `%${query}%`), ilike(diaryEntries.body, `%${query}%`), ilike(diaryEntries.mood, `%${query}%`)) : undefined)).orderBy(diaryEntries.recordedAt);
 }
 
 export async function getDiaryEntry(id: string) {
@@ -94,18 +112,17 @@ export async function getDiaryEntry(id: string) {
 
 export async function createProject(formData: FormData) {
   await verifySession();
-  const input = projectInput.safeParse({ title: formValue(formData, "title"), slug: formValue(formData, "slug"), shortDescription: formValue(formData, "shortDescription"), body: formValue(formData, "body") });
-  if (!input.success) throw new Error("请检查项目标题、英文 slug 和描述。");
-  const [project] = await db.insert(projects).values({ ...input.data, status: "draft", visibility: "draft", aiScope: "none" }).returning({ id: projects.id });
+  const input = projectValues(formData);
+  const [project] = await db.insert(projects).values({ ...input, status: "draft", visibility: "draft", aiScope: "none" }).returning({ id: projects.id });
   revalidatePath("/owner/projects");
   redirect(`/owner/projects/${project.id}`);
 }
 
 export async function updateProject(id: string, formData: FormData) {
   await verifySession();
-  const input = projectInput.safeParse({ title: formValue(formData, "title"), slug: formValue(formData, "slug"), shortDescription: formValue(formData, "shortDescription"), body: formValue(formData, "body") });
+  const input = projectValues(formData);
   const publishing = projectPublishingInput.safeParse({ status: formValue(formData, "status"), visibility: formValue(formData, "visibility"), aiScope: formValue(formData, "aiScope"), featured: formData.get("featured") === "on", sortOrder: formValue(formData, "sortOrder") || "0" });
-  if (!input.success || !publishing.success) throw new Error("请检查项目内容和发布设置。");
+  if (!publishing.success) throw new Error("请检查项目内容和发布设置。");
 
   const [existing] = await db.select({ slug: projects.slug, publishedAt: projects.publishedAt }).from(projects).where(eq(projects.id, id)).limit(1);
   if (!existing) throw new Error("项目不存在。");
@@ -118,9 +135,19 @@ export async function updateProject(id: string, formData: FormData) {
     publishedAt: isPublic ? existing.publishedAt ?? new Date() : null,
   };
 
-  await db.update(projects).set({ ...input.data, ...nextPublishing, updatedAt: new Date() }).where(eq(projects.id, id));
+  await db.update(projects).set({ ...input, ...nextPublishing, updatedAt: new Date() }).where(eq(projects.id, id));
   await syncPublicProjectKnowledge(id);
-  revalidatePath("/"); revalidatePath("/projects"); revalidatePath("/owner/projects"); revalidatePath("/owner/knowledge"); revalidatePath(`/owner/projects/${id}`); revalidatePath(`/projects/${existing.slug}`); revalidatePath(`/projects/${input.data.slug}`);
+  revalidatePath("/"); revalidatePath("/projects"); revalidatePath("/owner/projects"); revalidatePath("/owner/knowledge"); revalidatePath(`/owner/projects/${id}`); revalidatePath(`/projects/${existing.slug}`); revalidatePath(`/projects/${input.slug}`);
+}
+
+export async function deleteProject(id: string) {
+  await verifySession();
+  await db.transaction(async (transaction) => {
+    await transaction.delete(knowledgeDocuments).where(and(eq(knowledgeDocuments.sourceType, "project"), eq(knowledgeDocuments.sourceId, id)));
+    await transaction.delete(projects).where(eq(projects.id, id));
+  });
+  revalidatePath("/"); revalidatePath("/projects"); revalidatePath("/owner/projects"); revalidatePath("/owner/knowledge");
+  redirect("/owner/projects");
 }
 
 export async function getProjects() {

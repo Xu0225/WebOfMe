@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OwnerSection } from "@/components/owner-section";
-import { deletePhoto, getPhoto, updatePhoto } from "@/modules/content/media-actions";
+import { deletePhoto, getAlbums, getPhoto, updatePhoto } from "@/modules/content/media-actions";
+import { ConfirmActionButton } from "@/components/confirm-action-button";
 
 export const metadata: Metadata = { title: "编辑照片" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ function dateTimeValue(value: Date | null) {
 
 export default async function EditPhotoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const photo = await getPhoto(id);
+  const [photo, albums] = await Promise.all([getPhoto(id), getAlbums()]);
   if (!photo) notFound();
   const save = updatePhoto.bind(null, id);
   const remove = deletePhoto.bind(null, id);
@@ -30,10 +31,11 @@ export default async function EditPhotoPage({ params }: { params: Promise<{ id: 
           <label htmlFor="description">描述</label><textarea id="description" name="description" defaultValue={photo.description ?? ""} rows={6} maxLength={2000} />
           <label htmlFor="takenAt">拍摄时间</label><input id="takenAt" name="takenAt" type="datetime-local" defaultValue={dateTimeValue(photo.takenAt)} />
           <label htmlFor="visibility">可见性</label><select id="visibility" name="visibility" defaultValue={photo.visibility === "public" ? "public" : "private"}><option value="private">仅自己</option><option value="public">公开媒体</option></select>
+          <label htmlFor="albumId">所属相册</label><select id="albumId" name="albumId" defaultValue={photo.albumId ?? ""}><option value="">未分类照片</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}</select>
           <small className="form-help">公开媒体可通过其资源地址被匿名访问；私人媒体始终需要登录会话。</small>
           <div className="record-actions"><button className="button primary" type="submit">保存信息</button><Link href="/owner/gallery">返回相册</Link></div>
         </form>
-        <form className="delete-panel" action={remove}><div><b>删除照片</b><p>将同时删除数据库记录、原图和缩略图，此操作不可恢复。</p></div><button className="danger-button" type="submit">永久删除</button></form>
+        <form className="delete-panel"><div><b>删除照片</b><p>将同时删除数据库记录、原图和缩略图，此操作不可恢复。</p></div><ConfirmActionButton action={remove} message="确定永久删除这张照片及其原图吗？">永久删除</ConfirmActionButton></form>
       </div>
     </div>
   </OwnerSection>;

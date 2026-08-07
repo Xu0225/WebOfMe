@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OwnerSection } from "@/components/owner-section";
 import { getProject, updateProject } from "@/modules/content/actions";
+import { deleteProject } from "@/modules/content/actions";
+import { ConfirmActionButton } from "@/components/confirm-action-button";
 
 export const metadata: Metadata = { title: "编辑项目" };
 export const dynamic = "force-dynamic";
@@ -21,6 +23,9 @@ export default async function ProjectEditPage({ params }: { params: Promise<{ id
       <input id="slug" name="slug" defaultValue={project.slug} required pattern="[a-z0-9-]+" />
       <label htmlFor="shortDescription">短描述</label>
       <input id="shortDescription" name="shortDescription" defaultValue={project.shortDescription} required maxLength={500} />
+      <label htmlFor="tags">技术标签</label>
+      <input id="tags" name="tags" defaultValue={project.tags.join("，")} maxLength={1000} />
+      <div className="field-grid"><label>代码仓库<input name="repositoryUrl" type="url" defaultValue={project.repositoryUrl ?? ""} /></label><label>演示地址<input name="demoUrl" type="url" defaultValue={project.demoUrl ?? ""} /></label></div>
       <label htmlFor="body">项目正文</label>
       <textarea id="body" name="body" rows={14} defaultValue={project.body} />
 
@@ -38,5 +43,6 @@ export default async function ProjectEditPage({ params }: { params: Promise<{ id
 
       <div className="record-actions"><button className="button primary" type="submit">保存并同步</button>{project.status === "published" && project.visibility === "public" ? <Link href={`/projects/${project.slug}`}>查看公开页面 ↗</Link> : <Link href="/owner/projects">返回列表</Link>}</div>
     </form>
+    <form className="delete-panel"><div><b>删除项目</b><p>将同时移除公开页面和对应知识库内容，此操作不可恢复。</p></div><ConfirmActionButton action={deleteProject.bind(null, id)} message="确定永久删除这个项目及其公开知识吗？">永久删除项目</ConfirmActionButton></form>
   </OwnerSection>;
 }

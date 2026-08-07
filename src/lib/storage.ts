@@ -2,12 +2,12 @@ import "server-only";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const root = path.resolve(process.env.MEDIA_ROOT ?? path.join(process.cwd(), "data", "media"));
+const root = path.resolve(/* turbopackIgnore: true */ process.env.MEDIA_ROOT ?? path.join(process.cwd(), "data", "media"));
 
 function safeKey(key: string) {
   const normalized = path.normalize(key);
   if (normalized.startsWith("..") || path.isAbsolute(normalized)) throw new Error("Invalid storage key");
-  return path.join(root, normalized);
+  return path.join(/* turbopackIgnore: true */ root, normalized);
 }
 
 export async function putObject(key: string, data: Buffer) {
@@ -18,7 +18,7 @@ export async function putObject(key: string, data: Buffer) {
 }
 
 export async function getObject(key: string) {
-  return readFile(safeKey(key));
+  return readFile(/* turbopackIgnore: true */ safeKey(key));
 }
 
 export async function deleteObject(key: string) {
