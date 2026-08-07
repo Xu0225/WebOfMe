@@ -43,11 +43,15 @@ test("health endpoint reports ready", async () => {
 });
 
 test("anonymous owner routes redirect to login", async () => {
-  for (const route of ["/owner", "/owner/security", `/owner/projects/${projectIds[0]}/preview`]) {
+  for (const route of ["/owner", "/owner/security", "/owner/data", `/owner/projects/${projectIds[0]}/preview`]) {
     const response = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
     assert.ok([302, 303, 307, 308].includes(response.status));
     assert.match(response.headers.get("location") ?? "", /\/login/);
   }
+});
+
+test("anonymous data exports are rejected", async () => {
+  for (const format of ["json", "diary-markdown", "photo-manifest"]) assert.equal((await fetch(`${baseUrl}/api/owner/export?format=${format}`)).status, 401);
 });
 
 test("two-factor challenge page is available without exposing owner content", async () => {

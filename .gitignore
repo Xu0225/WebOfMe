@@ -8,6 +8,6 @@ out/
 .DS_Store
 coverage/
 *.tsbuildinfo
-data/
+/data/
 backups/
 .runtime/
