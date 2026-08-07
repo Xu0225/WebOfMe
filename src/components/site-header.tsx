@@ -8,7 +8,7 @@ export function SiteHeader() {
       <nav aria-label="主要导航">
         <Link className="active" href="/">首页</Link><Link href="/projects">项目</Link><Link href="/resume">简历</Link><Link href="/about">关于</Link><Link href="/ask">问问 AI</Link>
       </nav>
-      <ThemeSwitcher />
+      <div className="header-actions"><Link className="owner-entry" href="/owner" aria-label="进入私人空间">⌂ <span>私人空间</span></Link><ThemeSwitcher /></div>
     </header>
   );
 }
