@@ -87,3 +87,11 @@ test("only published public projects are exposed", async () => {
   assert.match(html, /Public test/);
   assert.match(html, /<strong>Markdown<\/strong>/);
 });
+
+test("public search finds public projects without leaking private matches", async () => {
+  const response = await fetch(`${baseUrl}/search?q=test`);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Public test/);
+  assert.doesNotMatch(html, /Private test/);
+});
