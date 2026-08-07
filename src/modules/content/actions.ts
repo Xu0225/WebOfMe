@@ -1,13 +1,13 @@
 "use server";
 
-import { and, desc, eq, ilike, isNull, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNull, isNotNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { syncPublicProjectKnowledge } from "./knowledge-service";
-import { diaryEntries, knowledgeDocuments, projects } from "./schema";
+import { diaryEntries, diaryRevisions, knowledgeDocuments, projects } from "./schema";
 
 const diaryInput = z.object({
   title: z.string().trim().min(1).max(160),
@@ -46,6 +46,22 @@ function diaryValues(formData: FormData) {
   return parseDiaryValues({ title: formValue(formData, "title") || "未命名日记", body: formValue(formData, "body"), mood: formValue(formData, "mood") || undefined, recordedAt: formValue(formData, "recordedAt") || undefined, tags: formValue(formData, "tags") });
 }
 
+type DiaryValues = ReturnType<typeof parseDiaryValues>;
+
+async function captureDiaryRevision(id: string, next: DiaryValues, reason: "autosave" | "manual" | "restore", force = false) {
+  const [current] = await db.select().from(diaryEntries).where(eq(diaryEntries.id, id)).limit(1);
+  if (!current) return false;
+  const unchanged = current.title === next.title && current.body === next.body && (current.mood ?? "") === (next.mood ?? "") && current.recordedAt.getTime() === next.recordedAt.getTime() && JSON.stringify(current.tags) === JSON.stringify(next.tags);
+  if (unchanged) return false;
+  if (!force) {
+    const cutoff = new Date(Date.now() - 10 * 60_000);
+    const recent = await db.select({ id: diaryRevisions.id }).from(diaryRevisions).where(and(eq(diaryRevisions.diaryEntryId, id), gt(diaryRevisions.createdAt, cutoff))).limit(1);
+    if (recent.length) return false;
+  }
+  await db.insert(diaryRevisions).values({ diaryEntryId: id, title: current.title, body: current.body, mood: current.mood, tags: current.tags, recordedAt: current.recordedAt, reason });
+  return true;
+}
+
 function projectValues(formData: FormData) {
   const parsed = projectInput.safeParse({ title: formValue(formData, "title"), slug: formValue(formData, "slug"), shortDescription: formValue(formData, "shortDescription"), body: formValue(formData, "body"), tags: formValue(formData, "tags"), repositoryUrl: formValue(formData, "repositoryUrl"), demoUrl: formValue(formData, "demoUrl") });
   if (!parsed.success) throw new Error("请检查项目标题、英文 slug、描述和链接。");
@@ -63,6 +79,7 @@ export async function createDiary(formData: FormData) {
 export async function updateDiary(id: string, formData: FormData) {
   await verifySession();
   const input = diaryValues(formData);
+  await captureDiaryRevision(id, input, "manual", true);
   await db.update(diaryEntries).set({ ...input, updatedAt: new Date() }).where(eq(diaryEntries.id, id));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
@@ -78,6 +95,7 @@ export async function autoSaveDiary(id: string, draft: { title: string; body: st
   }
   try {
     const savedAt = new Date();
+    await captureDiaryRevision(id, input, "autosave");
     const rows = await db.update(diaryEntries).set({ ...input, updatedAt: savedAt }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt))).returning({ id: diaryEntries.id });
     if (!rows.length) return { ok: false as const, message: "日记不存在或已进入回收站。" };
     return { ok: true as const, savedAt: savedAt.toISOString() };
@@ -89,6 +107,7 @@ export async function autoSaveDiary(id: string, draft: { title: string; body: st
 export async function trashDiary(id: string, formData: FormData) {
   await verifySession();
   const input = diaryValues(formData);
+  await captureDiaryRevision(id, input, "manual", true);
   await db.update(diaryEntries).set({ ...input, status: "trash", deletedAt: new Date(), updatedAt: new Date() }).where(eq(diaryEntries.id, id));
   revalidatePath("/owner"); revalidatePath("/owner/diary");
   redirect("/owner/diary");
@@ -97,6 +116,7 @@ export async function trashDiary(id: string, formData: FormData) {
 export async function archiveDiary(id: string, formData: FormData) {
   await verifySession();
   const input = diaryValues(formData);
+  await captureDiaryRevision(id, input, "manual", true);
   await db.update(diaryEntries).set({ ...input, status: "archived", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
@@ -104,6 +124,7 @@ export async function archiveDiary(id: string, formData: FormData) {
 export async function unarchiveDiary(id: string, formData: FormData) {
   await verifySession();
   const input = diaryValues(formData);
+  await captureDiaryRevision(id, input, "manual", true);
   await db.update(diaryEntries).set({ ...input, status: "draft", updatedAt: new Date() }).where(and(eq(diaryEntries.id, id), isNull(diaryEntries.deletedAt)));
   revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${id}`);
 }
@@ -134,6 +155,22 @@ export async function getDiaryEntry(id: string) {
   await verifySession();
   const rows = await db.select().from(diaryEntries).where(eq(diaryEntries.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+export async function getDiaryRevisions(id: string) {
+  await verifySession();
+  return db.select().from(diaryRevisions).where(eq(diaryRevisions.diaryEntryId, id)).orderBy(desc(diaryRevisions.createdAt)).limit(30);
+}
+
+export async function restoreDiaryRevision(entryId: string, revisionId: string) {
+  await verifySession();
+  if (!z.string().uuid().safeParse(entryId).success || !z.string().uuid().safeParse(revisionId).success) throw new Error("历史版本标识无效。");
+  const [revision] = await db.select().from(diaryRevisions).where(and(eq(diaryRevisions.id, revisionId), eq(diaryRevisions.diaryEntryId, entryId))).limit(1);
+  if (!revision) throw new Error("历史版本不存在。");
+  const next = { title: revision.title, body: revision.body, mood: revision.mood ?? undefined, tags: revision.tags, recordedAt: revision.recordedAt };
+  await captureDiaryRevision(entryId, next, "restore", true);
+  await db.update(diaryEntries).set({ title: revision.title, body: revision.body, mood: revision.mood, tags: revision.tags, recordedAt: revision.recordedAt, updatedAt: new Date() }).where(and(eq(diaryEntries.id, entryId), isNull(diaryEntries.deletedAt)));
+  revalidatePath("/owner"); revalidatePath("/owner/diary"); revalidatePath(`/owner/diary/${entryId}`);
 }
 
 export async function createProject(formData: FormData) {

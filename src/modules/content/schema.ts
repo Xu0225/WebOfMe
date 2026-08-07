@@ -65,6 +65,18 @@ export const diaryEntries = pgTable("diary_entries", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("diary_recorded_at_idx").on(table.recordedAt), index("diary_visibility_idx").on(table.visibility)]);
 
+export const diaryRevisions = pgTable("diary_revisions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  diaryEntryId: uuid("diary_entry_id").notNull().references(() => diaryEntries.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  mood: text("mood"),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+  reason: text("reason").notNull().default("manual"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("diary_revisions_entry_idx").on(table.diaryEntryId, table.createdAt)]);
+
 export const albums = pgTable("albums", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull(),
