@@ -1,13 +1,13 @@
 "use server";
 
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { deleteObject } from "@/lib/storage";
-import { albums, mediaAssets, photos } from "./schema";
+import { albums, mediaAssets, photos, projects } from "./schema";
 import { mediaUploadLimits, persistPhoto, validatePhotoFile } from "./media-service";
 
 const photoInput = z.object({
@@ -61,6 +61,7 @@ export async function deletePhoto(id: string) {
   const assets = await db.select({ id: mediaAssets.id, storageKey: mediaAssets.storageKey }).from(mediaAssets).where(or(...assetIds.map((assetId) => eq(mediaAssets.id, assetId))));
   await db.transaction(async (transaction) => {
     if (photo.albumId && photo.thumbnailAssetId) await transaction.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, photo.albumId), eq(albums.coverAssetId, photo.thumbnailAssetId)));
+    if (photo.thumbnailAssetId) await transaction.update(projects).set({ coverAssetId: null, updatedAt: new Date() }).where(eq(projects.coverAssetId, photo.thumbnailAssetId));
     await transaction.delete(photos).where(eq(photos.id, id));
     for (const asset of assets) await transaction.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
   });
@@ -72,7 +73,12 @@ export async function deletePhoto(id: string) {
 
 export async function getPhotos() {
   await verifySession();
-  return db.select({ id: photos.id, title: photos.title, description: photos.description, visibility: photos.visibility, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt }).from(photos).where(isNull(photos.albumId)).orderBy(photos.createdAt);
+  return db.select({ id: photos.id, title: photos.title, description: photos.description, visibility: photos.visibility, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt }).from(photos).where(isNull(photos.albumId)).orderBy(photos.sortOrder, desc(photos.createdAt));
+}
+
+export async function getProjectCoverOptions() {
+  await verifySession();
+  return db.select({ id: photos.id, title: photos.title, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).orderBy(desc(photos.createdAt));
 }
 
 export async function getPhoto(id: string) {
@@ -94,7 +100,37 @@ export async function getAlbum(id: string) {
 
 export async function getAlbumPhotos(albumId: string) {
   await verifySession();
-  return db.select({ id: photos.id, title: photos.title, visibility: photos.visibility, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt }).from(photos).where(eq(photos.albumId, albumId)).orderBy(photos.createdAt);
+  return db.select({ id: photos.id, title: photos.title, visibility: photos.visibility, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt, sortOrder: photos.sortOrder }).from(photos).where(eq(photos.albumId, albumId)).orderBy(photos.sortOrder, desc(photos.createdAt));
+}
+
+export async function bulkUpdatePhotos(formData: FormData) {
+  await verifySession();
+  const ids = [...new Set(formData.getAll("photoIds").filter((value): value is string => typeof value === "string" && z.string().uuid().safeParse(value).success))].slice(0, 100);
+  if (!ids.length) throw new Error("请至少选择一张照片。");
+  const operation = z.enum(["private", "public", "move"]).safeParse(formValue(formData, "operation"));
+  if (!operation.success) throw new Error("批量操作无效。");
+  if (operation.data === "move") {
+    const targetValue = formValue(formData, "targetAlbumId");
+    const targetAlbumId = targetValue && z.string().uuid().safeParse(targetValue).success ? targetValue : null;
+    if (targetAlbumId && !(await db.select({ id: albums.id }).from(albums).where(eq(albums.id, targetAlbumId)).limit(1)).length) throw new Error("目标相册不存在。");
+    const selected = await db.select({ albumId: photos.albumId, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).where(inArray(photos.id, ids));
+    await db.transaction(async (transaction) => {
+      for (const photo of selected) if (photo.albumId && photo.thumbnailAssetId) await transaction.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, photo.albumId), eq(albums.coverAssetId, photo.thumbnailAssetId)));
+      await transaction.update(photos).set({ albumId: targetAlbumId }).where(inArray(photos.id, ids));
+    });
+  } else await db.update(photos).set({ visibility: operation.data }).where(inArray(photos.id, ids));
+  revalidatePath("/owner/gallery"); revalidatePath("/gallery");
+}
+
+export async function savePhotoOrder(albumId: string, formData: FormData) {
+  await verifySession();
+  if (!z.string().uuid().safeParse(albumId).success) throw new Error("相册标识无效。");
+  const ids = formData.getAll("photoOrder").filter((value): value is string => typeof value === "string" && z.string().uuid().safeParse(value).success);
+  if (!ids.length) throw new Error("相册中没有可排序的照片。");
+  const owned = await db.select({ id: photos.id }).from(photos).where(and(eq(photos.albumId, albumId), inArray(photos.id, ids)));
+  const ownedIds = new Set(owned.map((photo) => photo.id));
+  await db.transaction(async (transaction) => { for (const id of ids) if (ownedIds.has(id)) { const value = Number(formValue(formData, `sortOrder:${id}`)); await transaction.update(photos).set({ sortOrder: Number.isInteger(value) ? Math.max(0, Math.min(9999, value)) : 0 }).where(eq(photos.id, id)); } });
+  revalidatePath(`/owner/gallery/albums/${albumId}`); revalidatePath(`/gallery/${albumId}`); revalidatePath("/gallery");
 }
 
 export async function createAlbum(formData: FormData) {

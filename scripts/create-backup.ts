@@ -36,14 +36,19 @@ async function main() {
   await writeFile(path.join(backupRoot, "database.sql.gz"), gzipSync(dump.stdout));
 
   const pool = new pg.Pool({ connectionString: databaseUrl });
-  const diaries = (await pool.query("SELECT id, title, body, mood, recorded_at, status, visibility, created_at, updated_at FROM diary_entries ORDER BY recorded_at")).rows;
+  const diaries = (await pool.query("SELECT * FROM diary_entries ORDER BY recorded_at")).rows;
+  const diaryRevisions = (await pool.query("SELECT * FROM diary_revisions ORDER BY created_at")).rows;
   const projects = (await pool.query("SELECT * FROM projects ORDER BY sort_order, updated_at")).rows;
+  const projectNotes = (await pool.query("SELECT * FROM project_notes ORDER BY updated_at")).rows;
+  const profiles = (await pool.query("SELECT * FROM profiles ORDER BY created_at")).rows;
+  const albums = (await pool.query("SELECT * FROM albums ORDER BY created_at")).rows;
   const photos = (await pool.query("SELECT p.*, original.storage_key AS original_storage_key, thumbnail.storage_key AS thumbnail_storage_key FROM photos p JOIN media_assets original ON original.id = p.original_asset_id LEFT JOIN media_assets thumbnail ON thumbnail.id = p.thumbnail_asset_id ORDER BY p.created_at")).rows;
   await pool.end();
 
   await writeFile(path.join(backupRoot, "exports", "diary.json"), JSON.stringify(diaries, null, 2), "utf8");
   await writeFile(path.join(backupRoot, "exports", "projects.json"), JSON.stringify(projects, null, 2), "utf8");
   await writeFile(path.join(backupRoot, "exports", "photos.json"), JSON.stringify(photos, null, 2), "utf8");
+  await writeFile(path.join(backupRoot, "exports", "content.json"), JSON.stringify({ profiles, projects, projectNotes, diaries, diaryRevisions, albums, photos }, null, 2), "utf8");
   for (const entry of diaries) {
     const frontMatter = [`---`, `id: ${entry.id}`, `recorded_at: ${entry.recorded_at.toISOString()}`, `status: ${entry.status}`, `mood: ${entry.mood ?? ""}`, `---`, "", `# ${entry.title}`, "", entry.body, ""].join("\n");
     await writeFile(path.join(backupRoot, "exports", "diary", `${entry.recorded_at.toISOString().slice(0, 10)}-${safeName(entry.title)}-${entry.id}.md`), frontMatter, "utf8");
@@ -61,7 +66,7 @@ async function main() {
     const buffer = await import("node:fs/promises").then(({ readFile }) => readFile(file));
     return { path: path.relative(backupRoot, file).replace(/\\/g, "/"), bytes: (await stat(file)).size, sha256: createHash("sha256").update(buffer).digest("hex") };
   }));
-  const manifest = { version: 1, createdAt: new Date().toISOString(), database, counts: { diaries: diaries.length, projects: projects.length, photos: photos.length }, files: manifestFiles };
+  const manifest = { version: 1, createdAt: new Date().toISOString(), database, counts: { profiles: profiles.length, diaries: diaries.length, diaryRevisions: diaryRevisions.length, projects: projects.length, projectNotes: projectNotes.length, albums: albums.length, photos: photos.length }, files: manifestFiles };
   await writeFile(path.join(backupRoot, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
   console.log(JSON.stringify({ ok: true, backup: backupRoot, ...manifest.counts, files: manifestFiles.length }));
 }

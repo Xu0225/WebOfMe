@@ -29,6 +29,7 @@ export const projects = pgTable("projects", {
   title: text("title").notNull(),
   shortDescription: text("short_description").notNull(),
   body: text("body").notNull().default(""),
+  coverAssetId: uuid("cover_asset_id"),
   tags: jsonb("tags").$type<string[]>().notNull().default([]),
   repositoryUrl: text("repository_url"),
   demoUrl: text("demo_url"),
@@ -109,6 +110,7 @@ export const photos = pgTable("photos", {
   visibility: visibilityEnum("visibility").notNull().default("private"),
   takenAt: timestamp("taken_at", { withTimezone: true }),
   metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+  sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("photos_album_idx").on(table.albumId), index("photos_visibility_idx").on(table.visibility)]);
 

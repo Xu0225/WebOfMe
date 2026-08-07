@@ -22,8 +22,9 @@ pnpm backup:create
 
 - `database.sql.gz`：可完整恢复的 PostgreSQL SQL dump。
 - `media/`：原图和缩略图。
-- `exports/diary.json` 与逐篇 Markdown。
+- `exports/diary.json` 与逐篇 Markdown（含标签、心情和时间等元数据）。
 - `exports/projects.json`、`exports/photos.json`。
+- `exports/content.json`：资料、项目、私人项目笔记、日记及版本、相册和照片的结构化全集。
 - `manifest.json`：每个文件的字节数与 SHA-256，用于完整性核验。
 
 `.env` 和 API Key 不会进入备份。应在密码管理器中单独保管生产配置。
@@ -39,3 +40,23 @@ pnpm backup:create
 5. 执行一次知识库“重新同步”。
 
 互联网发布前必须实际完成一次隔离环境恢复演练。
+
+先校验备份（不会修改任何数据）：
+
+```powershell
+pnpm backup:verify backups/<UTC 时间>
+```
+
+恢复工具强制要求目标数据库不同于当前 `DATABASE_URL`，媒体目标必须是空目录：
+
+```powershell
+$env:RESTORE_DATABASE_URL="postgresql://webofxu:webofxu_dev@localhost:5432/webofxu_restore_drill"
+$env:RESTORE_MEDIA_ROOT="./data/restore-drill-media"
+pnpm backup:restore backups/<UTC 时间> --confirm
+```
+
+恢复完成后应连接隔离数据库核对核心表数量。确认演练结果后，再手动删除隔离数据库和演练媒体目录。
+
+## 健康检查
+
+`GET /api/health` 检查应用与数据库连接。正常返回 HTTP 200 和 `status: ok`；数据库不可用时返回 HTTP 503。局域网进程监控可每分钟调用一次该地址。

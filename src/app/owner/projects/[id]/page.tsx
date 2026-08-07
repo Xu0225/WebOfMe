@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OwnerSection } from "@/components/owner-section";
-import { getProject, updateProject } from "@/modules/content/actions";
-import { deleteProject } from "@/modules/content/actions";
+import { MarkdownContent } from "@/components/markdown-content";
+import { deleteProject, deleteProjectNote, getProject, getProjectNotes, saveProjectNote, updateProject } from "@/modules/content/actions";
+import { getProjectCoverOptions } from "@/modules/content/media-actions";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 
 export const metadata: Metadata = { title: "编辑项目" };
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProjectEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const project = await getProject(id);
+  const [project, notes, coverOptions] = await Promise.all([getProject(id), getProjectNotes(id), getProjectCoverOptions()]);
   if (!project) notFound();
   const save = updateProject.bind(null, id);
 
@@ -28,6 +29,7 @@ export default async function ProjectEditPage({ params }: { params: Promise<{ id
       <div className="field-grid"><label>代码仓库<input name="repositoryUrl" type="url" defaultValue={project.repositoryUrl ?? ""} /></label><label>演示地址<input name="demoUrl" type="url" defaultValue={project.demoUrl ?? ""} /></label></div>
       <label htmlFor="body">项目正文</label>
       <textarea id="body" name="body" rows={14} defaultValue={project.body} />
+      <label htmlFor="coverAssetId">项目封面</label><select id="coverAssetId" name="coverAssetId" defaultValue={project.coverAssetId ?? ""}><option value="">使用默认视觉</option>{coverOptions.flatMap((photo) => photo.thumbnailAssetId ? <option key={photo.id} value={photo.thumbnailAssetId}>{photo.title || "未命名照片"}</option> : [])}</select>
 
       <fieldset className="publishing-panel">
         <legend>发布设置</legend>
@@ -41,8 +43,9 @@ export default async function ProjectEditPage({ params }: { params: Promise<{ id
         <p className="form-help">只有“已发布 + 公开”的项目才会出现在前台；AI 范围还需选择“允许公开 AI 使用”。</p>
       </fieldset>
 
-      <div className="record-actions"><button className="button primary" type="submit">保存并同步</button>{project.status === "published" && project.visibility === "public" ? <Link href={`/projects/${project.slug}`}>查看公开页面 ↗</Link> : <Link href="/owner/projects">返回列表</Link>}</div>
+      <div className="record-actions"><button className="button primary" type="submit">保存并同步</button><Link href={`/owner/projects/${id}/preview`} target="_blank">预览当前版本 ↗</Link>{project.status === "published" && project.visibility === "public" ? <Link href={`/projects/${project.slug}`}>查看公开页面 ↗</Link> : <Link href="/owner/projects">返回列表</Link>}</div>
     </form>
+    <section className="project-notes"><header><span className="kicker">PRIVATE NOTES</span><h2>私人项目笔记</h2><p>仅登录后的个人空间可见，不会同步到公开页面或 AI 知识库。</p></header><form action={saveProjectNote.bind(null, id)}><textarea name="noteBody" rows={5} maxLength={100000} required placeholder="记录下一步、复盘或尚未公开的想法…"/><button className="button secondary" type="submit">添加笔记</button></form><div>{notes.map((note) => <article key={note.id}><MarkdownContent className="note-content">{note.body}</MarkdownContent><footer><time>{note.updatedAt.toLocaleString("zh-CN")}</time><form><ConfirmActionButton action={deleteProjectNote.bind(null, id, note.id)} message="确定删除这条私人笔记吗？">删除</ConfirmActionButton></form></footer></article>)}</div></section>
     <form className="delete-panel"><div><b>删除项目</b><p>将同时移除公开页面和对应知识库内容，此操作不可恢复。</p></div><ConfirmActionButton action={deleteProject.bind(null, id)} message="确定永久删除这个项目及其公开知识吗？">永久删除项目</ConfirmActionButton></form>
   </OwnerSection>;
 }

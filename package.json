@@ -18,7 +18,10 @@
     "auth:migrate": "auth migrate --yes --config src/lib/auth.ts",
     "owner:create": "tsx scripts/create-owner.ts",
     "content:seed": "tsx scripts/seed-starter-content.ts",
-    "backup:create": "tsx scripts/create-backup.ts"
+    "backup:create": "tsx scripts/create-backup.ts",
+    "backup:verify": "tsx scripts/verify-backup.ts",
+    "backup:restore": "tsx scripts/restore-backup.ts",
+    "test:permissions": "tsx --test tests/permissions.e2e.test.ts"
   },
   "dependencies": {
     "better-auth": "1.6.26",

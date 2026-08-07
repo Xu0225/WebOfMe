@@ -8,6 +8,7 @@ const publicProjectFields = {
   title: projects.title,
   shortDescription: projects.shortDescription,
   body: projects.body,
+  coverAssetId: projects.coverAssetId,
   tags: projects.tags,
   repositoryUrl: projects.repositoryUrl,
   demoUrl: projects.demoUrl,

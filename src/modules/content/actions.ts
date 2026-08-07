@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { syncPublicProjectKnowledge } from "./knowledge-service";
-import { diaryEntries, diaryRevisions, knowledgeDocuments, projects } from "./schema";
+import { diaryEntries, diaryRevisions, knowledgeDocuments, mediaAssets, photos, projectNotes, projects } from "./schema";
 
 const diaryInput = z.object({
   title: z.string().trim().min(1).max(160),
@@ -187,9 +187,12 @@ export async function updateProject(id: string, formData: FormData) {
   const publishing = projectPublishingInput.safeParse({ status: formValue(formData, "status"), visibility: formValue(formData, "visibility"), aiScope: formValue(formData, "aiScope"), featured: formData.get("featured") === "on", sortOrder: formValue(formData, "sortOrder") || "0" });
   if (!publishing.success) throw new Error("请检查项目内容和发布设置。");
 
+  const coverAssetId = formValue(formData, "coverAssetId");
+  if (coverAssetId && (!z.string().uuid().safeParse(coverAssetId).success || !(await db.select({ id: mediaAssets.id }).from(mediaAssets).where(eq(mediaAssets.id, coverAssetId)).limit(1)).length)) throw new Error("项目封面不存在。");
   const [existing] = await db.select({ slug: projects.slug, publishedAt: projects.publishedAt }).from(projects).where(eq(projects.id, id)).limit(1);
   if (!existing) throw new Error("项目不存在。");
   const isPublic = publishing.data.status === "published" && publishing.data.visibility === "public";
+  if (isPublic && coverAssetId && !(await db.select({ id: photos.id }).from(photos).where(and(eq(photos.thumbnailAssetId, coverAssetId), eq(photos.visibility, "public"))).limit(1)).length) throw new Error("公开项目只能使用公开照片作为封面。");
   const nextPublishing = {
     ...publishing.data,
     featured: publishing.data.featured ? 1 : 0,
@@ -198,7 +201,7 @@ export async function updateProject(id: string, formData: FormData) {
     publishedAt: isPublic ? existing.publishedAt ?? new Date() : null,
   };
 
-  await db.update(projects).set({ ...input, ...nextPublishing, updatedAt: new Date() }).where(eq(projects.id, id));
+  await db.update(projects).set({ ...input, ...nextPublishing, coverAssetId: coverAssetId || null, updatedAt: new Date() }).where(eq(projects.id, id));
   await syncPublicProjectKnowledge(id);
   revalidatePath("/"); revalidatePath("/projects"); revalidatePath("/owner/projects"); revalidatePath("/owner/knowledge"); revalidatePath(`/owner/projects/${id}`); revalidatePath(`/projects/${existing.slug}`); revalidatePath(`/projects/${input.slug}`);
 }
@@ -222,4 +225,25 @@ export async function getProject(id: string) {
   await verifySession();
   const rows = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+export async function getProjectNotes(projectId: string) {
+  await verifySession();
+  return db.select().from(projectNotes).where(eq(projectNotes.projectId, projectId)).orderBy(desc(projectNotes.updatedAt));
+}
+
+export async function saveProjectNote(projectId: string, formData: FormData) {
+  await verifySession();
+  if (!z.string().uuid().safeParse(projectId).success) throw new Error("项目标识无效。");
+  const body = formValue(formData, "noteBody").trim();
+  if (!body || body.length > 100_000) throw new Error("笔记内容不能为空且不能超过 100000 字。");
+  await db.insert(projectNotes).values({ projectId, body });
+  revalidatePath(`/owner/projects/${projectId}`);
+}
+
+export async function deleteProjectNote(projectId: string, noteId: string) {
+  await verifySession();
+  if (!z.string().uuid().safeParse(projectId).success || !z.string().uuid().safeParse(noteId).success) throw new Error("笔记标识无效。");
+  await db.delete(projectNotes).where(and(eq(projectNotes.id, noteId), eq(projectNotes.projectId, projectId)));
+  revalidatePath(`/owner/projects/${projectId}`);
 }

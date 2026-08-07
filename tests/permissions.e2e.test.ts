@@ -1,0 +1,65 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import pg from "pg";
+
+const baseUrl = process.env.TEST_BASE_URL ?? "http://localhost:3000";
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error("DATABASE_URL is required.");
+const pool = new pg.Pool({ connectionString: databaseUrl });
+const suffix = randomUUID().slice(0, 8);
+const mediaRoot = path.resolve(process.env.MEDIA_ROOT ?? path.join(process.cwd(), "data", "media"));
+const assetIds = [randomUUID(), randomUUID()];
+const photoIds = [randomUUID(), randomUUID()];
+const projectIds = [randomUUID(), randomUUID()];
+const slugs = [`permission-private-${suffix}`, `permission-public-${suffix}`];
+const storageKeys = [`tests/${assetIds[0]}.txt`, `tests/${assetIds[1]}.txt`];
+
+test.before(async () => {
+  await mkdir(path.join(mediaRoot, "tests"), { recursive: true });
+  await Promise.all(storageKeys.map((key, index) => writeFile(path.join(mediaRoot, key), `permission-${index}`)));
+  await pool.query("INSERT INTO media_assets (id, storage_key, mime_type, byte_size) VALUES ($1,$2,'text/plain',12),($3,$4,'text/plain',12)", [assetIds[0], storageKeys[0], assetIds[1], storageKeys[1]]);
+  await pool.query("INSERT INTO photos (id, original_asset_id, visibility) VALUES ($1,$2,'private'),($3,$4,'public')", [photoIds[0], assetIds[0], photoIds[1], assetIds[1]]);
+  await pool.query("INSERT INTO projects (id, slug, title, short_description, body, status, visibility) VALUES ($1,$2,'Private test','hidden','','draft','private'),($3,$4,'Public test','visible','safe **Markdown**','published','public')", [projectIds[0], slugs[0], projectIds[1], slugs[1]]);
+});
+
+test.after(async () => {
+  await pool.query("DELETE FROM projects WHERE id = ANY($1::uuid[])", [projectIds]);
+  await pool.query("DELETE FROM photos WHERE id = ANY($1::uuid[])", [photoIds]);
+  await pool.query("DELETE FROM media_assets WHERE id = ANY($1::uuid[])", [assetIds]);
+  await Promise.all(storageKeys.map((key) => unlink(path.join(mediaRoot, key)).catch(() => undefined)));
+  await pool.end();
+});
+
+test("health endpoint reports ready", async () => {
+  const response = await fetch(`${baseUrl}/api/health`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "ok");
+});
+
+test("anonymous owner routes redirect to login", async () => {
+  for (const route of ["/owner", `/owner/projects/${projectIds[0]}/preview`]) {
+    const response = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
+    assert.ok([302, 303, 307, 308].includes(response.status));
+    assert.match(response.headers.get("location") ?? "", /\/login/);
+  }
+});
+
+test("private media is denied and public media is readable", async () => {
+  assert.equal((await fetch(`${baseUrl}/api/media/${assetIds[0]}`)).status, 401);
+  const publicResponse = await fetch(`${baseUrl}/api/media/${assetIds[1]}`);
+  assert.equal(publicResponse.status, 200);
+  assert.equal(await publicResponse.text(), "permission-1");
+});
+
+test("only published public projects are exposed", async () => {
+  assert.equal((await fetch(`${baseUrl}/projects/${slugs[0]}`)).status, 404);
+  const publicResponse = await fetch(`${baseUrl}/projects/${slugs[1]}`);
+  assert.equal(publicResponse.status, 200);
+  const html = await publicResponse.text();
+  assert.match(html, /Public test/);
+  assert.match(html, /<strong>Markdown<\/strong>/);
+});
