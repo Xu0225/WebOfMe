@@ -1,20 +1,15 @@
 "use server";
 
-import { eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createHash, randomUUID } from "node:crypto";
-import sharp from "sharp";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
-import { deleteObject, putObject } from "@/lib/storage";
+import { deleteObject } from "@/lib/storage";
 import { albums, mediaAssets, photos } from "./schema";
+import { mediaUploadLimits, persistPhoto, validatePhotoFile } from "./media-service";
 
-const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const maxBytes = 15 * 1024 * 1024;
-const maxBatchBytes = 60 * 1024 * 1024;
-const maxBatchFiles = 12;
 const photoInput = z.object({
   title: z.string().trim().max(160),
   description: z.string().trim().max(2000),
@@ -23,35 +18,11 @@ const photoInput = z.object({
   albumId: z.union([z.literal(""), z.string().uuid()]),
 });
 const albumInput = z.object({ title: z.string().trim().min(1).max(160), description: z.string().trim().max(2000), visibility: z.enum(["private", "public"]) });
+const albumUpdateInput = albumInput.extend({ coverPhotoId: z.union([z.literal(""), z.string().uuid()]) });
 
 function formValue(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
-}
-
-function validateFile(file: File) {
-  if (file.size === 0) throw new Error("照片文件不能为空。");
-  if (!allowedTypes.has(file.type)) throw new Error(`${file.name} 不是支持的图片格式。`);
-  if (file.size > maxBytes) throw new Error(`${file.name} 超过了 15 MB。`);
-}
-
-async function persistPhoto(file: File, albumId: string | null) {
-  validateFile(file);
-  const source = Buffer.from(await file.arrayBuffer());
-  const metadata = await sharp(source, { failOn: "error" }).metadata();
-  if (!metadata.width || !metadata.height) throw new Error(`无法读取 ${file.name} 的尺寸。`);
-
-  const id = randomUUID();
-  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const originalKey = `original/${id}.${extension}`;
-  const thumbnailKey = `thumbnail/${id}.webp`;
-  const thumbnail = await sharp(source).resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
-
-  await putObject(originalKey, source);
-  await putObject(thumbnailKey, thumbnail);
-  const [originalAsset] = await db.insert(mediaAssets).values({ storageKey: originalKey, mimeType: file.type, byteSize: source.byteLength, width: metadata.width, height: metadata.height, sha256: createHash("sha256").update(source).digest("hex"), processingStatus: "ready" }).returning({ id: mediaAssets.id });
-  const [thumbnailAsset] = await db.insert(mediaAssets).values({ storageKey: thumbnailKey, mimeType: "image/webp", byteSize: thumbnail.byteLength, width: metadata.width, height: metadata.height, processingStatus: "ready" }).returning({ id: mediaAssets.id });
-  await db.insert(photos).values({ originalAssetId: originalAsset.id, thumbnailAssetId: thumbnailAsset.id, albumId, title: file.name.replace(/\.[^.]+$/, ""), visibility: "private" });
 }
 
 export async function uploadPhotos(formData: FormData) {
@@ -60,9 +31,9 @@ export async function uploadPhotos(formData: FormData) {
   const albumIdValue = formValue(formData, "albumId");
   const albumId = albumIdValue && z.string().uuid().safeParse(albumIdValue).success ? albumIdValue : null;
   if (!files.length) throw new Error("请选择至少一张照片。");
-  if (files.length > maxBatchFiles) throw new Error(`一次最多上传 ${maxBatchFiles} 张照片。`);
-  if (files.reduce((total, file) => total + file.size, 0) > maxBatchBytes) throw new Error("单次上传总大小不能超过 60 MB。");
-  files.forEach(validateFile);
+  if (files.length > mediaUploadLimits.maxBatchFiles) throw new Error(`一次最多上传 ${mediaUploadLimits.maxBatchFiles} 张照片。`);
+  if (files.reduce((total, file) => total + file.size, 0) > mediaUploadLimits.maxBatchBytes) throw new Error("单次上传总大小不能超过 60 MB。");
+  files.forEach(validatePhotoFile);
   for (const file of files) await persistPhoto(file, albumId);
   revalidatePath("/owner/gallery");
   redirect("/owner/gallery");
@@ -74,23 +45,28 @@ export async function updatePhoto(id: string, formData: FormData) {
   if (!input.success) throw new Error("请检查照片信息。");
   const takenAt = input.data.takenAt ? new Date(input.data.takenAt) : null;
   if (takenAt && Number.isNaN(takenAt.getTime())) throw new Error("拍摄时间格式无效。");
+  const [current] = await db.select({ albumId: photos.albumId, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).where(eq(photos.id, id)).limit(1);
+  if (current?.albumId && current.albumId !== (input.data.albumId || null) && current.thumbnailAssetId) await db.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, current.albumId), eq(albums.coverAssetId, current.thumbnailAssetId)));
   await db.update(photos).set({ title: input.data.title || null, description: input.data.description || null, visibility: input.data.visibility, takenAt, albumId: input.data.albumId || null }).where(eq(photos.id, id));
   revalidatePath("/owner/gallery");
   revalidatePath(`/owner/gallery/${id}`);
+  revalidatePath("/gallery");
 }
 
 export async function deletePhoto(id: string) {
   await verifySession();
-  const [photo] = await db.select({ originalAssetId: photos.originalAssetId, thumbnailAssetId: photos.thumbnailAssetId, originalKey: mediaAssets.storageKey }).from(photos).innerJoin(mediaAssets, eq(mediaAssets.id, photos.originalAssetId)).where(eq(photos.id, id)).limit(1);
+  const [photo] = await db.select({ albumId: photos.albumId, originalAssetId: photos.originalAssetId, thumbnailAssetId: photos.thumbnailAssetId, originalKey: mediaAssets.storageKey }).from(photos).innerJoin(mediaAssets, eq(mediaAssets.id, photos.originalAssetId)).where(eq(photos.id, id)).limit(1);
   if (!photo) redirect("/owner/gallery");
   const assetIds = [photo.originalAssetId, photo.thumbnailAssetId].filter((value): value is string => Boolean(value));
   const assets = await db.select({ id: mediaAssets.id, storageKey: mediaAssets.storageKey }).from(mediaAssets).where(or(...assetIds.map((assetId) => eq(mediaAssets.id, assetId))));
   await db.transaction(async (transaction) => {
+    if (photo.albumId && photo.thumbnailAssetId) await transaction.update(albums).set({ coverAssetId: null, updatedAt: new Date() }).where(and(eq(albums.id, photo.albumId), eq(albums.coverAssetId, photo.thumbnailAssetId)));
     await transaction.delete(photos).where(eq(photos.id, id));
     for (const asset of assets) await transaction.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
   });
   await Promise.allSettled(assets.map((asset) => deleteObject(asset.storageKey)));
   revalidatePath("/owner/gallery");
+  revalidatePath("/gallery");
   redirect("/owner/gallery");
 }
 
@@ -132,15 +108,22 @@ export async function createAlbum(formData: FormData) {
 
 export async function updateAlbum(id: string, formData: FormData) {
   await verifySession();
-  const input = albumInput.safeParse({ title: formValue(formData, "title"), description: formValue(formData, "description"), visibility: formValue(formData, "visibility") });
+  const input = albumUpdateInput.safeParse({ title: formValue(formData, "title"), description: formValue(formData, "description"), visibility: formValue(formData, "visibility"), coverPhotoId: formValue(formData, "coverPhotoId") });
   if (!input.success) throw new Error("请检查相册名称、描述和可见性。");
-  await db.update(albums).set({ ...input.data, description: input.data.description || null, updatedAt: new Date() }).where(eq(albums.id, id));
-  revalidatePath("/owner/gallery"); revalidatePath(`/owner/gallery/albums/${id}`);
+  let coverAssetId: string | null = null;
+  if (input.data.coverPhotoId) {
+    const [cover] = await db.select({ thumbnailAssetId: photos.thumbnailAssetId, albumId: photos.albumId }).from(photos).where(eq(photos.id, input.data.coverPhotoId)).limit(1);
+    if (!cover?.thumbnailAssetId || cover.albumId !== id) throw new Error("封面照片不存在或不属于当前相册。");
+    coverAssetId = cover.thumbnailAssetId;
+  }
+  await db.update(albums).set({ title: input.data.title, description: input.data.description || null, visibility: input.data.visibility, coverAssetId, updatedAt: new Date() }).where(eq(albums.id, id));
+  revalidatePath("/owner/gallery"); revalidatePath(`/owner/gallery/albums/${id}`); revalidatePath("/gallery"); revalidatePath(`/gallery/${id}`);
 }
 
 export async function deleteAlbum(id: string) {
   await verifySession();
   await db.delete(albums).where(eq(albums.id, id));
   revalidatePath("/owner/gallery");
+  revalidatePath("/gallery");
   redirect("/owner/gallery");
 }
