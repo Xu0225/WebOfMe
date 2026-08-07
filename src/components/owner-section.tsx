@@ -1,0 +1,8 @@
+import type { ReactNode } from "react";
+import { verifySession } from "@/lib/dal";
+import { OwnerNav } from "./owner-nav";
+
+export async function OwnerSection({ active, eyebrow, title, description, children }: { active: string; eyebrow: string; title: string; description: string; children: ReactNode }) {
+  await verifySession();
+  return <main className="owner-page"><OwnerNav active={active}/><section className="owner-content"><header><div><span className="kicker">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><span className="owner-status">● 已验证</span></header>{children}</section></main>;
+}

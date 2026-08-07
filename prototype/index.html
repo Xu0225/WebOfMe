@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cyber">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="WebOfXu 产品体验原型" />
+    <title>WebOfXu · 产品原型</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"></div>
+    <header class="topbar">
+      <button class="brand" data-view="home" aria-label="返回首页">
+        <span class="brand-mark">X</span><span>WEB OF XU</span>
+      </button>
+      <nav class="desktop-nav" aria-label="主要导航">
+        <button class="nav-item active" data-view="home">首页</button>
+        <button class="nav-item" data-view="projects">项目</button>
+        <button class="nav-item" data-view="ai">问问 AI</button>
+        <button class="nav-item" data-view="dashboard">私人空间</button>
+      </nav>
+      <div class="top-actions">
+        <button class="icon-btn" id="commandButton" aria-label="打开命令面板">⌘K</button>
+        <button class="icon-btn" id="themeButton" aria-label="切换主题">◐</button>
+      </div>
+    </header>
+
+    <main id="app">
+      <section class="view active" id="view-home" aria-labelledby="home-title">
+        <div class="hero shell">
+          <div class="hero-copy reveal">
+            <div class="eyebrow"><span class="status-dot"></span> AVAILABLE FOR INTERESTING THINGS</div>
+            <h1 id="home-title">你好，我是徐。<br /><span>在代码与生活之间，构建有意义的东西。</span></h1>
+            <p class="lead">这里收录我的项目、经历和思考。它也是一个持续生长的个人数字空间。</p>
+            <div class="button-row">
+              <button class="button primary" data-view="projects">探索项目 <span>↗</span></button>
+              <button class="button ghost" data-view="ai">问问我的 AI <span>⌁</span></button>
+            </div>
+            <div class="signal-row">
+              <span><b>08</b> 个完成项目</span><span><b>04</b> 个关注方向</span><span><b>∞</b> 持续探索</span>
+            </div>
+          </div>
+          <div class="identity-card reveal delay-1">
+            <div class="card-grid"></div>
+            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+            <div class="avatar">XU</div>
+            <div class="identity-meta">
+              <span>PROFILE / 001</span><span class="online">ONLINE</span>
+            </div>
+            <div class="coordinate">31.2304° N<br />121.4737° E</div>
+          </div>
+        </div>
+
+        <section class="section shell reveal delay-2">
+          <div class="section-heading"><div><span class="kicker">SELECTED WORK</span><h2>精选项目</h2></div><button class="text-link" data-view="projects">查看全部 →</button></div>
+          <div class="project-grid">
+            <article class="project-card featured" data-project="personal-os" tabindex="0">
+              <div class="project-visual visual-one"><span>PERSONAL<br />OPERATING<br />SYSTEM</span></div>
+              <div class="project-copy"><span class="project-index">01 / PRODUCT</span><h3>个人数字空间</h3><p>将公开表达、私人记录和知识检索连接成一个完整系统。</p><div class="tags"><span>Next.js</span><span>PostgreSQL</span><span>AI</span></div></div>
+            </article>
+            <article class="project-card" data-project="knowledge" tabindex="0">
+              <div class="project-visual visual-two"><div class="nodes"><i></i><i></i><i></i><i></i></div></div>
+              <div class="project-copy"><span class="project-index">02 / AI</span><h3>知识网络实验</h3><p>让零散资料形成可追踪、可引用的个人知识网络。</p><div class="tags"><span>RAG</span><span>pgvector</span></div></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section class="view shell page" id="view-projects" aria-labelledby="projects-title">
+        <header class="page-head"><span class="kicker">ARCHIVE / 2026</span><h1 id="projects-title">项目与实验</h1><p>一些已经完成、仍在生长，或值得记录的构建。</p></header>
+        <div class="filter-row"><button class="chip active">全部</button><button class="chip">产品</button><button class="chip">AI</button><button class="chip">Web</button><button class="chip">实验</button></div>
+        <div class="project-list">
+          <article class="list-project"><span class="mono">01</span><div><p class="kicker">FEATURED · 2026</p><h2>WebOfXu 个人数字空间</h2><p>一个拥有公私分层、主题系统和知识问答能力的个人站点。</p></div><div class="tags"><span>TypeScript</span><span>RAG</span></div><button class="round-arrow" aria-label="查看项目">↗</button></article>
+          <article class="list-project"><span class="mono">02</span><div><p class="kicker">EXPERIMENT · 2025</p><h2>知识网络实验</h2><p>探索个人资料的语义组织、检索和可信引用。</p></div><div class="tags"><span>AI</span><span>Vector</span></div><button class="round-arrow" aria-label="查看项目">↗</button></article>
+          <article class="list-project"><span class="mono">03</span><div><p class="kicker">TOOL · 2025</p><h2>局域网创作工具</h2><p>为自己的工作流制作的一组安静、快速的小工具。</p></div><div class="tags"><span>Local-first</span></div><button class="round-arrow" aria-label="查看项目">↗</button></article>
+        </div>
+      </section>
+
+      <section class="view shell page ai-page" id="view-ai" aria-labelledby="ai-title">
+        <div class="ai-intro"><span class="ai-orb">✦</span><div><span class="kicker">PUBLIC KNOWLEDGE AGENT</span><h1 id="ai-title">问问我的 AI</h1><p>它只会依据我确认公开的简历、项目和自述作答，并附上资料来源。</p></div></div>
+        <div class="suggestions"><button class="suggestion">你最熟悉哪些技术？</button><button class="suggestion">介绍一下代表项目</button><button class="suggestion">你在寻找什么机会？</button></div>
+        <div class="chat-panel">
+          <div class="message assistant"><span class="message-avatar">X</span><div><p>你好。我可以介绍徐的公开经历、技能和项目。你想从哪里开始？</p><span class="message-meta">仅基于公开知识库</span></div></div>
+          <div id="chatMessages"></div>
+          <form class="composer" id="chatForm"><input id="chatInput" aria-label="向 AI 提问" placeholder="输入一个关于我的问题…" autocomplete="off" /><button type="submit" class="send" aria-label="发送">↑</button></form>
+        </div>
+        <p class="fineprint">AI 生成的回答可能存在偏差，重要信息请以引用页面为准。</p>
+      </section>
+
+      <section class="view private-view" id="view-dashboard" aria-labelledby="dashboard-title">
+        <aside class="sidebar">
+          <div class="owner"><span class="owner-avatar">徐</span><div><b>私人空间</b><small>OWNER MODE</small></div></div>
+          <nav aria-label="私人空间导航">
+            <button class="side-item active" data-private="dashboard"><span>⌂</span>概览</button>
+            <p>记录</p><button class="side-item" data-private="diary"><span>▤</span>日记</button><button class="side-item" data-private="gallery"><span>▦</span>相册</button>
+            <p>创作</p><button class="side-item"><span>◇</span>项目</button><button class="side-item"><span>◫</span>公开资料</button>
+            <p>智能</p><button class="side-item"><span>✦</span>知识库 <i>2</i></button>
+          </nav>
+          <button class="back-public" data-view="home">↗ 查看公开站点</button>
+        </aside>
+        <div class="private-main">
+          <div class="private-pane active" id="private-dashboard">
+            <header class="private-head"><div><span class="kicker">FRIDAY · AUG 07</span><h1 id="dashboard-title">晚上好，徐。</h1><p>今天想留下些什么？</p></div><button class="button primary" data-private="diary">＋ 新建日记</button></header>
+            <div class="quick-grid"><button data-private="diary"><span>✎</span><b>写一篇日记</b><small>记录此刻的想法</small></button><button data-private="gallery"><span>▧</span><b>上传照片</b><small>保存新的片段</small></button><button><span>◇</span><b>创建项目</b><small>开始新的构建</small></button></div>
+            <div class="dashboard-grid">
+              <section class="panel"><div class="panel-title"><h2>最近记录</h2><button data-private="diary">全部 →</button></div><div class="entry-list"><article><time>08.07</time><div><b>开始构建自己的数字空间</b><p>关于所有权、表达和长期主义的一些想法。</p></div><span>思考</span></article><article><time>08.03</time><div><b>周末散步</b><p>傍晚的云层很低，风里已经有一点秋天。</p></div><span>生活</span></article></div></section>
+              <section class="panel status-panel"><div class="panel-title"><h2>系统状态</h2><span class="healthy">运行正常</span></div><dl><div><dt>公开知识</dt><dd>12 条</dd></div><div><dt>照片</dt><dd>38 张</dd></div><div><dt>最后备份</dt><dd>今天 03:00</dd></div></dl><div class="storage"><span><i></i></span><small>已使用 1.8 GB / 20 GB</small></div></section>
+            </div>
+          </div>
+
+          <div class="private-pane" id="private-diary">
+            <header class="private-head compact"><div><span class="kicker">PRIVATE JOURNAL</span><h1>日记</h1></div><button class="button primary" id="newDiary">＋ 新建</button></header>
+            <div class="journal-layout"><div class="journal-list"><input class="search" placeholder="搜索日记…" /><button class="journal-item active"><time>今天 · 21:16</time><b>开始构建自己的数字空间</b><p>关于所有权、表达和长期主义的一些想法。</p><span>#思考</span></button><button class="journal-item"><time>8 月 3 日</time><b>周末散步</b><p>傍晚的云层很低，风里已经有一点秋天。</p><span>#生活</span></button><button class="journal-item"><time>7 月 28 日</time><b>近期阅读记录</b><p>三本关于设计、系统和人的书。</p><span>#阅读</span></button></div><article class="editor"><div class="editor-meta"><span>2026 年 8 月 7 日</span><span id="saveState">已保存 21:18</span></div><input class="title-input" value="开始构建自己的数字空间" aria-label="日记标题" /><textarea id="diaryBody" aria-label="日记正文">我想拥有一个真正属于自己的地方。\n\n它不只是一个公开主页，也保存那些不需要展示给任何人的生活片段。公开与私密不是两套割裂的产品，而是同一个人的不同视角。\n\n慢慢构建，长期使用。</textarea><div class="editor-footer"><span class="chip active">思考</span><button>☺ 平静</button><button>仅自己可见 ▾</button></div></article></div>
+          </div>
+
+          <div class="private-pane" id="private-gallery">
+            <header class="private-head compact"><div><span class="kicker">PRIVATE ARCHIVE</span><h1>相册</h1><p>38 张照片 · 4 个相册</p></div><button class="button primary">↑ 上传照片</button></header>
+            <div class="album-grid"><article class="album"><div class="album-cover cover-a"><span>12</span></div><h3>日常片段</h3><p>12 张 · 更新于今天</p><span class="privacy">● 私密</span></article><article class="album"><div class="album-cover cover-b"><span>9</span></div><h3>城市漫游</h3><p>9 张 · 2026 夏</p><span class="privacy">● 私密</span></article><article class="album"><div class="album-cover cover-c"><span>8</span></div><h3>作品与过程</h3><p>8 张 · 持续更新</p><span class="public-label">◉ 公开</span></article><article class="album new-album"><div>＋</div><h3>新建相册</h3></article></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="移动端导航"><button data-view="home">⌂<span>首页</span></button><button data-view="projects">◇<span>项目</span></button><button data-view="ai">✦<span>AI</span></button><button data-view="dashboard">▦<span>私人</span></button></nav>
+
+    <dialog id="themeDialog"><div class="dialog-head"><div><span class="kicker">APPEARANCE</span><h2>选择主题</h2></div><button class="close-dialog" aria-label="关闭">×</button></div><div class="theme-options"><button data-theme-choice="cyber"><i class="theme-preview cyber"></i><span><b>Cyber Obsidian</b><small>低调赛博 · 默认</small></span></button><button data-theme-choice="minimal"><i class="theme-preview minimal"></i><span><b>Midnight Minimal</b><small>纯净深色</small></span></button><button data-theme-choice="system"><i class="theme-preview system"></i><span><b>System</b><small>跟随系统</small></span></button></div></dialog>
+    <dialog id="commandDialog"><div class="command-search"><span>⌕</span><input id="commandInput" placeholder="输入命令或搜索页面…" /></div><div class="commands"><small>快速前往</small><button data-view="home">⌂ <span>公开首页</span><kbd>H</kbd></button><button data-view="projects">◇ <span>项目</span><kbd>P</kbd></button><button data-view="ai">✦ <span>问问 AI</span><kbd>A</kbd></button><button data-view="dashboard">▦ <span>私人仪表盘</span><kbd>D</kbd></button></div></dialog>
+    <script src="app.js"></script>
+  </body>
+</html>

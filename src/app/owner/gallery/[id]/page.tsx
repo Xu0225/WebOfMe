@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { OwnerSection } from "@/components/owner-section";
+import { deletePhoto, getPhoto, updatePhoto } from "@/modules/content/media-actions";
+
+export const metadata: Metadata = { title: "编辑照片" };
+export const dynamic = "force-dynamic";
+
+function dateTimeValue(value: Date | null) {
+  if (!value) return "";
+  const offset = value.getTimezoneOffset() * 60_000;
+  return new Date(value.getTime() - offset).toISOString().slice(0, 16);
+}
+
+export default async function EditPhotoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const photo = await getPhoto(id);
+  if (!photo) notFound();
+  const save = updatePhoto.bind(null, id);
+  const remove = deletePhoto.bind(null, id);
+
+  return <OwnerSection active="gallery" eyebrow="PRIVATE ARCHIVE / EDIT" title="编辑照片" description="修改说明与可见性，或从数据库和本地媒体目录中删除照片。">
+    <div className="photo-editor-layout">
+      <div className="photo-preview">{photo.thumbnailAssetId ? <Image src={`/api/media/${photo.thumbnailAssetId}`} alt={photo.title ?? "个人照片"} width={900} height={700} unoptimized /> : null}</div>
+      <div>
+        <form className="record-form" action={save}>
+          <label htmlFor="title">标题</label><input id="title" name="title" defaultValue={photo.title ?? ""} maxLength={160} />
+          <label htmlFor="description">描述</label><textarea id="description" name="description" defaultValue={photo.description ?? ""} rows={6} maxLength={2000} />
+          <label htmlFor="takenAt">拍摄时间</label><input id="takenAt" name="takenAt" type="datetime-local" defaultValue={dateTimeValue(photo.takenAt)} />
+          <label htmlFor="visibility">可见性</label><select id="visibility" name="visibility" defaultValue={photo.visibility === "public" ? "public" : "private"}><option value="private">仅自己</option><option value="public">公开媒体</option></select>
+          <small className="form-help">公开媒体可通过其资源地址被匿名访问；私人媒体始终需要登录会话。</small>
+          <div className="record-actions"><button className="button primary" type="submit">保存信息</button><Link href="/owner/gallery">返回相册</Link></div>
+        </form>
+        <form className="delete-panel" action={remove}><div><b>删除照片</b><p>将同时删除数据库记录、原图和缩略图，此操作不可恢复。</p></div><button className="danger-button" type="submit">永久删除</button></form>
+      </div>
+    </div>
+  </OwnerSection>;
+}

@@ -1,0 +1,41 @@
+# WebOfXu 局域网运维
+
+## 启动
+
+```powershell
+docker compose up -d
+pnpm build
+pnpm start -- --hostname 0.0.0.0 --port 3104
+```
+
+生产进程应由 Windows 服务、任务计划程序或其他进程管理器托管。局域网访问前确认 Windows 防火墙只允许“专用网络”访问 3104 端口。
+
+## 备份
+
+确保 PostgreSQL 容器正在运行，然后执行：
+
+```powershell
+pnpm backup:create
+```
+
+备份写入 `backups/<UTC 时间>/`，包含：
+
+- `database.sql.gz`：可完整恢复的 PostgreSQL SQL dump。
+- `media/`：原图和缩略图。
+- `exports/diary.json` 与逐篇 Markdown。
+- `exports/projects.json`、`exports/photos.json`。
+- `manifest.json`：每个文件的字节数与 SHA-256，用于完整性核验。
+
+`.env` 和 API Key 不会进入备份。应在密码管理器中单独保管生产配置。
+
+## 恢复原则
+
+恢复会覆盖现有数据，因此第一版暂不提供无确认的一键恢复命令。恢复前应停止 Web 服务，并先为当前数据再创建一份备份。
+
+1. 对照 `manifest.json` 验证文件 SHA-256。
+2. 解压 `database.sql.gz`，通过容器中的 `psql` 导入。
+3. 将备份中的 `media/` 恢复到 `MEDIA_ROOT`。
+4. 启动服务，检查登录、日记、照片、项目和知识库。
+5. 执行一次知识库“重新同步”。
+
+互联网发布前必须实际完成一次隔离环境恢复演练。

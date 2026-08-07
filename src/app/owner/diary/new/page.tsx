@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { OwnerSection } from "@/components/owner-section";
+import { createDiary } from "@/modules/content/actions";
+
+export const metadata: Metadata = { title: "新建日记" };
+export const dynamic = "force-dynamic";
+
+export default function NewDiaryPage() { return <OwnerSection active="diary" eyebrow="PRIVATE JOURNAL / NEW" title="写一篇日记" description="保存后默认仅自己可见，不会进入任何 AI 知识库。"><form className="record-form" action={createDiary}><label htmlFor="title">标题</label><input id="title" name="title" defaultValue="未命名日记" maxLength={160} required/><label htmlFor="body">正文</label><textarea id="body" name="body" rows={16} placeholder="记录此刻的想法…"/><label htmlFor="mood">心情（可选）</label><input id="mood" name="mood" maxLength={32} placeholder="例如：平静"/><div className="record-actions"><button className="button primary" type="submit">保存日记</button><Link href="/owner/diary">取消</Link></div></form></OwnerSection>; }
