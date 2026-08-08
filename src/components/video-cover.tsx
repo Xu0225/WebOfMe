@@ -13,5 +13,5 @@ export function VideoCover({ src, title }: { src: string; title: string }) {
     canvas.getContext("2d")?.drawImage(element, 0, 0, canvas.width, canvas.height);
     setCover(canvas.toDataURL("image/jpeg", 0.78));
   }
-  return <>{cover ? <img /* eslint-disable-line @next/next/no-img-element -- browser-generated data URL */ src={cover} alt={`${title} 的视频封面`} /> : null}<video ref={video} muted playsInline preload="metadata" src={src} onLoadedMetadata={() => { if (video.current) video.current.currentTime = Math.min(0.1, Math.max(0, video.current.duration / 20)); }} onSeeked={capture} /></>;
+  return <div className="video-cover">{cover ? <img /* eslint-disable-line @next/next/no-img-element -- browser-generated data URL */ src={cover} alt={`${title} 的视频封面`} /> : null}<video className={cover ? "captured" : ""} ref={video} muted playsInline preload="metadata" src={src} onLoadedMetadata={() => { if (video.current) video.current.currentTime = Math.min(0.1, Math.max(0, video.current.duration / 20)); }} onSeeked={capture} /></div>;
 }
