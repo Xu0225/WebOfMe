@@ -28,12 +28,14 @@ export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: s
 
   function selectFiles(files: FileList | null) {
     const selected = files ? [...files] : [];
-    if (selected.length > 12) { setBatchError("一次最多选择 12 张照片。"); return; }
-    if (selected.reduce((total, file) => total + file.size, 0) > 60 * 1024 * 1024) { setBatchError("所选照片总大小不能超过 60 MB。"); return; }
-    const invalid = selected.find((file) => !allowedTypes.has(file.type) || file.size === 0 || file.size > maxBytes);
+    const existingKeys = new Set(items.map((item) => `${item.file.name}:${item.file.size}:${item.file.lastModified}`));
+    const additions = selected.filter((file) => !existingKeys.has(`${file.name}:${file.size}:${file.lastModified}`));
+    if (items.length + additions.length > 12) { setBatchError("队列一次最多保留 12 张照片，请先上传或清空后再选择。"); return; }
+    if ([...items.map((item) => item.file), ...additions].reduce((total, file) => total + file.size, 0) > 60 * 1024 * 1024) { setBatchError("整个上传队列总大小不能超过 60 MB。"); return; }
+    const invalid = additions.find((file) => !allowedTypes.has(file.type) || file.size === 0 || file.size > maxBytes);
     if (invalid) { setBatchError(`${invalid.name} 格式不支持、内容为空或超过 15 MB。`); return; }
-    setBatchError("");
-    setItems(selected.map((file) => ({ id: createUploadId(), file, progress: 0, state: "queued" })));
+    setBatchError(additions.length ? "" : selected.length ? "这些照片已经在队列中。" : "");
+    setItems((current) => [...current, ...additions.map((file) => ({ id: createUploadId(), file, progress: 0, state: "queued" as const }))]);
   }
 
   function upload(item: UploadItem) {
@@ -61,18 +63,21 @@ export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: s
 
   async function uploadPending() {
     setRunning(true);
-    for (const item of items.filter((candidate) => candidate.state === "queued" || candidate.state === "error")) await upload(item);
+    const pending = items.filter((candidate) => candidate.state === "queued" || candidate.state === "error");
+    let cursor = 0;
+    async function worker() { while (cursor < pending.length) { const item = pending[cursor]; cursor += 1; await upload(item); } }
+    await Promise.all(Array.from({ length: Math.min(2, pending.length) }, () => worker()));
     setRunning(false);
   }
 
   return <div className="record-form upload-workspace">
-    <label htmlFor="files">选择照片</label>
-    <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => selectFiles(event.target.files)} disabled={running} />
-    <small className="form-help">支持 JPEG、PNG、WebP；单张最大 15 MB，一次最多 12 张且总计不超过 60 MB。</small>
     <label htmlFor="albumId">保存到相册</label><select id="albumId" value={albumId} onChange={(event) => setAlbumId(event.target.value)} disabled={running}><option value="">未分类照片</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}</select>
+    <label htmlFor="files">选择照片</label>
+    <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { selectFiles(event.target.files); event.currentTarget.value = ""; }} disabled={running} />
+    <small className="form-help">可多次追加选择，重复照片会自动忽略。支持 JPEG、PNG、WebP；单张最大 15 MB，队列最多 12 张且总计不超过 60 MB。</small>
     {batchError ? <p className="form-error" role="alert">{batchError}</p> : null}
-    {items.length ? <div className="upload-summary"><div><span>{completed} / {items.length} 已完成</span><b>{overall}%</b></div><progress max="100" value={overall}>{overall}%</progress></div> : null}
+    {items.length ? <div className="upload-summary" aria-live="polite"><div><span>{completed} / {items.length} 已完成 · 两张并发上传</span><b>{overall}%</b></div><progress max="100" value={overall}>{overall}%</progress><button type="button" onClick={() => { setItems([]); setBatchError(""); }} disabled={running}>清空显示队列（不会删除已上传照片）</button></div> : null}
     <div className="upload-list">{items.map((item) => <article key={item.id}><div><b>{item.file.name}</b><small>{(item.file.size / 1024 / 1024).toFixed(2)} MB · {item.state === "queued" ? "等待上传" : item.state === "uploading" ? "上传中" : item.state === "success" ? "已完成" : item.error}</small></div><progress max="100" value={item.progress}>{item.progress}%</progress>{item.state === "error" ? <button type="button" onClick={() => void upload(item)} disabled={running}>重试</button> : <span className={item.state}>{item.state === "success" ? "✓" : `${item.progress}%`}</span>}</article>)}</div>
-    <div className="record-actions"><button className="button primary" type="button" onClick={() => void uploadPending()} disabled={running || !items.some((item) => item.state === "queued" || item.state === "error")}>{running ? "正在上传…" : completed ? "继续上传未完成项" : "开始上传"}</button>{completed ? <Link href="/owner/gallery">完成，返回相册</Link> : <Link href="/owner/gallery">取消</Link>}</div>
+    <div className="record-actions upload-actions"><button className="button primary" type="button" onClick={() => void uploadPending()} disabled={running || !items.some((item) => item.state === "queued" || item.state === "error")}>{running ? "正在上传…" : completed ? "上传剩余照片" : "开始上传"}</button><Link href="/owner/gallery">← 返回相册</Link></div>
   </div>;
 }
