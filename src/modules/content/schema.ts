@@ -114,8 +114,17 @@ export const photos = pgTable("photos", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("photos_album_idx").on(table.albumId), index("photos_visibility_idx").on(table.visibility)]);
 
+export const videoCollections = pgTable("video_collections", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const videos = pgTable("videos", {
   id: uuid("id").defaultRandom().primaryKey(),
+  collectionId: uuid("collection_id").references(() => videoCollections.id, { onDelete: "set null" }),
   originalAssetId: uuid("original_asset_id").notNull().references(() => mediaAssets.id, { onDelete: "restrict" }),
   title: text("title").notNull(),
   description: text("description"),

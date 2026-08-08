@@ -57,6 +57,13 @@
       "when": 1786193275250,
       "tag": "0007_early_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786195032275,
+      "tag": "0008_lively_thor_girl",
+      "breakpoints": true
     }
   ]
 }

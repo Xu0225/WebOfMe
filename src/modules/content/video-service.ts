@@ -1,9 +1,10 @@
 import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deleteObject, putObject } from "@/lib/storage";
-import { mediaAssets, videos } from "./schema";
+import { mediaAssets, videoCollections, videos } from "./schema";
 
 export const videoUploadLimits = { maxBytes: 250 * 1024 * 1024 } as const;
 const allowedTypes = new Set(["video/mp4", "video/webm", "video/quicktime"]);
@@ -15,8 +16,9 @@ export function validateVideoFile(file: File) {
   if (file.size > videoUploadLimits.maxBytes) throw new VideoUploadError(`${file.name} 超过了 250 MB。`);
 }
 
-export async function persistVideo(file: File) {
+export async function persistVideo(file: File, requestedCollectionId: string | null) {
   validateVideoFile(file);
+  if (requestedCollectionId && !(await db.select({ id: videoCollections.id }).from(videoCollections).where(eq(videoCollections.id, requestedCollectionId)).limit(1)).length) throw new VideoUploadError("所选视频分类不存在，请刷新后重试。");
   const source = Buffer.from(await file.arrayBuffer());
   const id = randomUUID();
   const extension = file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
@@ -25,7 +27,7 @@ export async function persistVideo(file: File) {
     await putObject(storageKey, source);
     return await db.transaction(async (transaction) => {
       const [asset] = await transaction.insert(mediaAssets).values({ storageKey, mimeType: file.type, byteSize: source.byteLength, sha256: createHash("sha256").update(source).digest("hex"), processingStatus: "ready" }).returning({ id: mediaAssets.id });
-      const [video] = await transaction.insert(videos).values({ originalAssetId: asset.id, title: file.name.replace(/\.[^.]+$/, ""), visibility: "private" }).returning({ id: videos.id });
+      const [video] = await transaction.insert(videos).values({ originalAssetId: asset.id, collectionId: requestedCollectionId, title: file.name.replace(/\.[^.]+$/, ""), visibility: "private" }).returning({ id: videos.id });
       return video;
     });
   } catch (error) {
