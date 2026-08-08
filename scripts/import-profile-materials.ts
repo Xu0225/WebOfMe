@@ -163,8 +163,11 @@ async function main() {
 
   const importedProjectIds: string[] = [];
   for (const source of projectSources) {
-    const [project] = await db.insert(projects).values({ ...source, status: "published", visibility: "public", aiScope: "public", updatedAt: now })
-      .onConflictDoUpdate({ target: projects.slug, set: { ...source, status: "published", visibility: "public", aiScope: "public", updatedAt: now } })
+    const [existingProject] = await db.select({ body: projects.body }).from(projects).where(eq(projects.slug, source.slug)).limit(1);
+    const visualSection = existingProject?.body.match(/<!-- project-visuals:start -->[\s\S]*?<!-- project-visuals:end -->/)?.[0];
+    const enrichedSource = { ...source, body: visualSection ? `${source.body}\n\n${visualSection}` : source.body };
+    const [project] = await db.insert(projects).values({ ...enrichedSource, status: "published", visibility: "public", aiScope: "public", updatedAt: now })
+      .onConflictDoUpdate({ target: projects.slug, set: { ...enrichedSource, status: "published", visibility: "public", aiScope: "public", updatedAt: now } })
       .returning({ id: projects.id, title: projects.title, slug: projects.slug, shortDescription: projects.shortDescription, body: projects.body, updatedAt: projects.updatedAt });
     importedProjectIds.push(project.id);
     const noteBody = "资料来源：个人简历《翟旭-南京大学》与 2026-06-23 面试汇报材料。公开描述已去除电话、出生年月、详细住址等敏感信息，并区分已完成成果与未来规划。";
