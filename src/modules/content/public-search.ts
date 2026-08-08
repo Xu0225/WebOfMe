@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { albums, projects } from "./schema";
 
@@ -15,7 +15,7 @@ export async function searchPublicContent(input: string) {
   const [projectResults, albumResults] = await Promise.all([
     db.select({ id: projects.id, slug: projects.slug, title: projects.title, description: projects.shortDescription, tags: projects.tags, publishedAt: projects.publishedAt })
       .from(projects)
-      .where(and(eq(projects.status, "published"), eq(projects.visibility, "public"), or(ilike(projects.title, pattern), ilike(projects.shortDescription, pattern), ilike(projects.body, pattern))))
+      .where(and(eq(projects.status, "published"), eq(projects.visibility, "public"), or(ilike(projects.title, pattern), ilike(projects.shortDescription, pattern), ilike(projects.body, pattern), sql<boolean>`${projects.tags}::text ilike ${pattern}`)))
       .orderBy(desc(projects.featured), desc(projects.publishedAt))
       .limit(12),
     db.select({ id: albums.id, title: albums.title, description: albums.description, updatedAt: albums.updatedAt })

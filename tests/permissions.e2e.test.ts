@@ -98,11 +98,13 @@ test("only published public projects are exposed", async () => {
 });
 
 test("public search finds public projects without leaking private matches", async () => {
-  const response = await fetch(`${baseUrl}/search?q=test`);
-  assert.equal(response.status, 200);
-  const html = await response.text();
-  assert.match(html, /Public test/);
-  assert.doesNotMatch(html, /Private test/);
+  for (const query of ["test", "permission-filter"]) {
+    const response = await fetch(`${baseUrl}/search?q=${query}`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /Public test/);
+    assert.doesNotMatch(html, /Private test/);
+  }
 });
 
 test("project tag filters only include matching public projects", async () => {
