@@ -88,11 +88,6 @@ export async function getProjectCoverOptions() {
   return db.select({ id: photos.id, title: photos.title, thumbnailAssetId: photos.thumbnailAssetId }).from(photos).orderBy(desc(photos.createdAt));
 }
 
-export async function getProfileAvatarOptions() {
-  await verifySession();
-  return db.select({ id: photos.id, title: photos.title, thumbnailAssetId: photos.thumbnailAssetId, visibility: photos.visibility }).from(photos).orderBy(desc(photos.createdAt));
-}
-
 export async function getPhoto(id: string) {
   await verifySession();
   const rows = await db.select().from(photos).where(eq(photos.id, id)).limit(1);

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
+import { persistPhoto } from "./media-service";
 import { photos, profiles } from "./schema";
 
 const profileInput = z.object({
@@ -37,6 +38,31 @@ function structuredLines(text: string, fields: number) {
     const parts = line.split("|").map((item) => item.trim());
     return Array.from({ length: fields }, (_, index) => parts[index] ?? "");
   });
+}
+
+function revalidateProfile() {
+  ["/", "/about", "/resume", "/ask", "/owner", "/owner/profile", "/owner/gallery", "/gallery"].forEach((path) => revalidatePath(path));
+}
+
+export async function uploadProfileAvatar(formData: FormData) {
+  await verifySession();
+  const file = formData.get("avatarFile");
+  if (!(file instanceof File) || !file.size) throw new Error("请选择一张本地图片。");
+  const photo = await persistPhoto(file, null);
+  if (!photo.thumbnailAssetId) throw new Error("头像缩略图生成失败。");
+  const [existing] = await db.select({ id: profiles.id }).from(profiles).limit(1);
+  await db.transaction(async (transaction) => {
+    await transaction.update(photos).set({ visibility: "public" }).where(eq(photos.id, photo.id));
+    if (existing) await transaction.update(profiles).set({ avatarAssetId: photo.thumbnailAssetId, updatedAt: new Date() }).where(eq(profiles.id, existing.id));
+    else await transaction.insert(profiles).values({ avatarAssetId: photo.thumbnailAssetId });
+  });
+  revalidateProfile();
+}
+
+export async function removeProfileAvatar() {
+  await verifySession();
+  await db.update(profiles).set({ avatarAssetId: null, updatedAt: new Date() });
+  revalidateProfile();
 }
 
 export async function updateProfile(formData: FormData) {
@@ -80,5 +106,5 @@ export async function updateProfile(formData: FormData) {
     else await transaction.insert(profiles).values(record);
   });
 
-  ["/", "/about", "/resume", "/ask", "/owner", "/owner/profile"].forEach((path) => revalidatePath(path));
+  revalidateProfile();
 }

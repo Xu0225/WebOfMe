@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { OwnerSection } from "@/components/owner-section";
-import { updateProfile } from "@/modules/content/profile-actions";
+import { removeProfileAvatar, updateProfile, uploadProfileAvatar } from "@/modules/content/profile-actions";
 import { getOwnerProfile } from "@/modules/content/profile-queries";
-import { getProfileAvatarOptions } from "@/modules/content/media-actions";
 
 export const metadata: Metadata = { title: "个人资料" };
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
-  const [profile, avatarOptions] = await Promise.all([getOwnerProfile(), getProfileAvatarOptions()]);
+  const profile = await getOwnerProfile();
   const skillText = profile.skills.map((group) => `${group.category} | ${group.items.join("，")}`).join("\n");
   const experienceText = profile.experiences.map((item) => [item.time, item.role, item.organization, item.description].join(" | ")).join("\n");
   const educationText = profile.educations.map((item) => [item.time, item.school, item.program, item.description].join(" | ")).join("\n");
   const socialText = profile.socialLinks.map((item) => `${item.label} | ${item.url}`).join("\n");
 
   return <OwnerSection active="profile" eyebrow="PUBLIC PROFILE" title="个人资料" description="这里保存的内容会同步显示在首页、简历和关于页面。">
+    <section className="profile-avatar-field">{profile.avatarAssetId ? <Image src={`/api/media/${profile.avatarAssetId}`} alt="当前公开头像" width={120} height={120} unoptimized/> : <span>{profile.displayName.slice(0, 2).toUpperCase()}</span>}<div className="profile-avatar-upload"><h2>头像照片</h2><p>直接从手机或电脑选择本地图片。上传后会自动裁切缩略图并设为公开头像。</p><form action={uploadProfileAvatar}><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" required/><button className="button primary" type="submit">上传并设为头像</button></form>{profile.avatarAssetId ? <form action={removeProfileAvatar}><button className="danger-button" type="submit">移除当前头像</button></form> : null}<small>支持 JPEG、PNG、WebP，单张最大 15 MB。原图仍会进入照片库，方便备份和管理。</small></div></section>
     <form className="record-form profile-form" action={updateProfile}>
-      <div className="profile-avatar-field">{profile.avatarAssetId ? <Image src={`/api/media/${profile.avatarAssetId}`} alt="当前公开头像" width={120} height={120} unoptimized/> : <span>{profile.displayName.slice(0, 2).toUpperCase()}</span>}<label>头像照片<select name="avatarAssetId" defaultValue={profile.avatarAssetId ?? ""}><option value="">使用姓名首字</option>{avatarOptions.flatMap((photo) => photo.thumbnailAssetId ? <option key={photo.id} value={photo.thumbnailAssetId}>{photo.title || "未命名照片"}{photo.visibility === "public" ? "（已公开）" : "（选择后公开）"}</option> : [])}</select><small className="form-help">选择私密照片作为头像时，该照片会自动设为公开，以便首页显示。</small><Link href="/owner/gallery/upload">＋ 上传头像照片</Link></label></div>
+      <input name="avatarAssetId" type="hidden" value={profile.avatarAssetId ?? ""}/>
       <div className="field-grid">
         <label>显示名称<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
         <label>所在城市<input name="city" defaultValue={profile.city ?? ""} maxLength={120} /></label>

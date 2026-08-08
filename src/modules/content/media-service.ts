@@ -43,7 +43,7 @@ export async function persistPhoto(file: File, requestedAlbumId: string | null) 
     const photo = await db.transaction(async (transaction) => {
       const [originalAsset] = await transaction.insert(mediaAssets).values({ storageKey: originalKey, mimeType: file.type, byteSize: source.byteLength, width: metadata.width, height: metadata.height, sha256: createHash("sha256").update(source).digest("hex"), processingStatus: "ready" }).returning({ id: mediaAssets.id });
       const [thumbnailAsset] = await transaction.insert(mediaAssets).values({ storageKey: thumbnailKey, mimeType: "image/webp", byteSize: thumbnail.byteLength, width: thumbnailMetadata.width, height: thumbnailMetadata.height, processingStatus: "ready" }).returning({ id: mediaAssets.id });
-      const [created] = await transaction.insert(photos).values({ originalAssetId: originalAsset.id, thumbnailAssetId: thumbnailAsset.id, albumId, title: file.name.replace(/\.[^.]+$/, ""), visibility: "private", metadata: { originalWidth: metadata.width, originalHeight: metadata.height, format: metadata.format, exifPolicy: "original-preserved-thumbnail-stripped" } }).returning({ id: photos.id });
+      const [created] = await transaction.insert(photos).values({ originalAssetId: originalAsset.id, thumbnailAssetId: thumbnailAsset.id, albumId, title: file.name.replace(/\.[^.]+$/, ""), visibility: "private", metadata: { originalWidth: metadata.width, originalHeight: metadata.height, format: metadata.format, exifPolicy: "original-preserved-thumbnail-stripped" } }).returning({ id: photos.id, thumbnailAssetId: photos.thumbnailAssetId });
       return created;
     });
     return photo;
