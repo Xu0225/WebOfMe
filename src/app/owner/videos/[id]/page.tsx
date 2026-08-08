@@ -3,12 +3,53 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OwnerSection } from "@/components/owner-section";
 import { VideoBackButton } from "@/components/video-back-button";
-import { getVideo } from "@/modules/content/video-actions";
+import { getVideoPlayback } from "@/modules/content/video-actions";
 
 export const metadata: Metadata = { title: "观看视频" };
 export const dynamic = "force-dynamic";
 
+function SequenceLink({
+  direction,
+  video,
+}: {
+  direction: "previous" | "next";
+  video: { id: string; title: string } | null;
+}) {
+  const label = direction === "previous" ? "← 上一条" : "下一条 →";
+  if (!video) return <span className={`video-sequence-link ${direction} disabled`} aria-disabled="true">{label}<small>已经到头了</small></span>;
+  return <Link className={`video-sequence-link ${direction}`} href={`/owner/videos/${video.id}`}>{label}<small>{video.title}</small></Link>;
+}
+
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params; const video = await getVideo(id); if (!video) notFound();
-  return <OwnerSection active="videos" eyebrow="PRIVATE VIDEO / WATCH" title={video.title} description="仅自己可见的视频内容。"><div className="video-player"><video controls playsInline preload="metadata" src={`/api/videos/${video.id}`}>你的浏览器不支持视频播放。</video></div><div className="video-watch-meta"><time>{(video.takenAt ?? video.createdAt).toLocaleString("zh-CN")}</time>{video.description ? <p>{video.description}</p> : null}{video.tags.length ? <div>{video.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div> : null}<footer><VideoBackButton /><Link className="button primary" href={`/owner/videos/${id}/edit`}>编辑信息</Link></footer></div></OwnerSection>;
+  const { id } = await params;
+  const playback = await getVideoPlayback(id);
+  if (!playback) notFound();
+  const { video, previous, next, fallback } = playback;
+
+  return (
+    <OwnerSection active="videos" eyebrow="PRIVATE VIDEO / WATCH" title={video.title} description="仅自己可见的视频内容。">
+      <div className="video-player">
+        <video key={video.id} controls playsInline preload="metadata" poster={`/api/videos/${video.id}/poster`} src={`/api/videos/${video.id}`}>
+          你的浏览器不支持视频播放。
+        </video>
+      </div>
+      <nav className="video-sequence" aria-label="切换上一条或下一条视频">
+        <SequenceLink direction="previous" video={previous} />
+        <SequenceLink direction="next" video={next} />
+      </nav>
+      <div className="video-watch-meta">
+        <time>{(video.takenAt ?? video.createdAt).toLocaleString("zh-CN")}</time>
+        {video.description ? <p>{video.description}</p> : null}
+        {video.tags.length ? (
+          <div className="video-meta-tags">
+            {video.tags.map((tag) => <Link key={tag} href={{ pathname: fallback, query: { tag } }}>#{tag}</Link>)}
+          </div>
+        ) : null}
+        <footer>
+          <VideoBackButton fallback={fallback} />
+          <Link className="button primary" href={`/owner/videos/${id}/edit`}>编辑信息</Link>
+        </footer>
+      </div>
+    </OwnerSection>
+  );
 }

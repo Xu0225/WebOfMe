@@ -15,6 +15,25 @@ const collectionInput = z.object({ title: z.string().trim().min(1).max(160), des
 
 export async function getVideos() { await verifySession(); return db.select().from(videos).orderBy(desc(videos.takenAt), desc(videos.createdAt)); }
 export async function getVideo(id: string) { await verifySession(); return (await db.select().from(videos).where(eq(videos.id, id)).limit(1))[0] ?? null; }
+export async function getVideoPlayback(id: string) {
+  await verifySession();
+  const video = (await db.select().from(videos).where(eq(videos.id, id)).limit(1))[0] ?? null;
+  if (!video) return null;
+  const sequence = video.collectionId
+    ? await db.select().from(videos).where(eq(videos.collectionId, video.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt))
+    : await db.select().from(videos).where(isNull(videos.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt));
+  const index = sequence.findIndex((item) => item.id === video.id);
+  const item = (position: number) => {
+    const target = sequence[position];
+    return target ? { id: target.id, title: target.title } : null;
+  };
+  return {
+    video,
+    previous: index > 0 ? item(index - 1) : null,
+    next: index >= 0 ? item(index + 1) : null,
+    fallback: video.collectionId ? `/owner/videos/collections/${video.collectionId}` : "/owner/videos",
+  };
+}
 export async function getVideoCollections() { await verifySession(); return db.select().from(videoCollections).orderBy(videoCollections.createdAt); }
 export async function getCollectionVideos(id: string) { await verifySession(); return db.select().from(videos).where(eq(videos.collectionId, id)).orderBy(desc(videos.takenAt), desc(videos.createdAt)); }
 export async function getVideoCollection(id: string) { await verifySession(); return (await db.select().from(videoCollections).where(eq(videoCollections.id, id)).limit(1))[0] ?? null; }
