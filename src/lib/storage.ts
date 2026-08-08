@@ -1,13 +1,10 @@
 import "server-only";
 import { mkdir, open, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-
-const root = path.resolve(/* turbopackIgnore: true */ process.env.MEDIA_ROOT ?? path.join(process.cwd(), "data", "media"));
+import { getObjectFilePath } from "./media-path";
 
 function safeKey(key: string) {
-  const normalized = path.normalize(key);
-  if (normalized.startsWith("..") || path.isAbsolute(normalized)) throw new Error("Invalid storage key");
-  return path.join(/* turbopackIgnore: true */ root, normalized);
+  return getObjectFilePath(key);
 }
 
 export async function putObject(key: string, data: Buffer) {

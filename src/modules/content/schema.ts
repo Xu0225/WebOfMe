@@ -126,6 +126,7 @@ export const videos = pgTable("videos", {
   id: uuid("id").defaultRandom().primaryKey(),
   collectionId: uuid("collection_id").references(() => videoCollections.id, { onDelete: "set null" }),
   originalAssetId: uuid("original_asset_id").notNull().references(() => mediaAssets.id, { onDelete: "restrict" }),
+  posterAssetId: uuid("poster_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
   title: text("title").notNull(),
   description: text("description"),
   tags: jsonb("tags").$type<string[]>().notNull().default([]),

@@ -1,6 +1,6 @@
 "use server";
 
-import { desc, eq, isNull } from "drizzle-orm";
+import { desc, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -39,10 +39,13 @@ export async function deleteVideoCollection(id: string) { await verifySession();
 
 export async function deleteVideo(id: string) {
   await verifySession();
-  const [item] = await db.select({ assetId: mediaAssets.id, key: mediaAssets.storageKey }).from(videos).innerJoin(mediaAssets, eq(mediaAssets.id, videos.originalAssetId)).where(eq(videos.id, id)).limit(1);
+  const [video] = await db.select({ originalAssetId: videos.originalAssetId, posterAssetId: videos.posterAssetId }).from(videos).where(eq(videos.id, id)).limit(1);
+  const assetIds = video ? [video.originalAssetId, video.posterAssetId].filter((value): value is string => Boolean(value)) : [];
+  const assets = assetIds.length ? await db.select({ id: mediaAssets.id, key: mediaAssets.storageKey }).from(mediaAssets).where(inArray(mediaAssets.id, assetIds)) : [];
+  const item = assets[0];
   if (!item) redirect("/owner/videos");
-  await db.transaction(async (transaction) => { await transaction.delete(videos).where(eq(videos.id, id)); await transaction.delete(mediaAssets).where(eq(mediaAssets.id, item.assetId)); });
-  await deleteObject(item.key);
+  await db.transaction(async (transaction) => { await transaction.delete(videos).where(eq(videos.id, id)); await transaction.delete(mediaAssets).where(inArray(mediaAssets.id, assetIds)); });
+  await Promise.allSettled(assets.map((asset) => deleteObject(asset.key)));
   revalidatePath("/owner/videos");
   redirect("/owner/videos");
 }
