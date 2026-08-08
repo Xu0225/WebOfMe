@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -46,7 +46,8 @@ export async function updateProfile(formData: FormData) {
       .map((key) => [key, value(formData, key)]),
   ));
   if (!parsed.success) throw new Error("请检查个人资料字段、邮箱和内容长度。");
-  if (parsed.data.avatarAssetId && !(await db.select({ id: photos.id }).from(photos).where(and(eq(photos.thumbnailAssetId, parsed.data.avatarAssetId), eq(photos.visibility, "public"))).limit(1)).length) throw new Error("头像必须选择一张公开照片。");
+  const [avatarPhoto] = parsed.data.avatarAssetId ? await db.select({ id: photos.id }).from(photos).where(eq(photos.thumbnailAssetId, parsed.data.avatarAssetId)).limit(1) : [];
+  if (parsed.data.avatarAssetId && !avatarPhoto) throw new Error("所选头像照片不存在。");
 
   const skillGroups = structuredLines(parsed.data.skills, 2).map(([category, items]) => ({
     category,
@@ -73,8 +74,11 @@ export async function updateProfile(formData: FormData) {
   };
 
   const [existing] = await db.select({ id: profiles.id }).from(profiles).limit(1);
-  if (existing) await db.update(profiles).set(record).where(eq(profiles.id, existing.id));
-  else await db.insert(profiles).values(record);
+  await db.transaction(async (transaction) => {
+    if (avatarPhoto) await transaction.update(photos).set({ visibility: "public" }).where(eq(photos.id, avatarPhoto.id));
+    if (existing) await transaction.update(profiles).set(record).where(eq(profiles.id, existing.id));
+    else await transaction.insert(profiles).values(record);
+  });
 
-  ["/", "/about", "/resume", "/owner", "/owner/profile"].forEach((path) => revalidatePath(path));
+  ["/", "/about", "/resume", "/ask", "/owner", "/owner/profile"].forEach((path) => revalidatePath(path));
 }

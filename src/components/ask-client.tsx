@@ -6,10 +6,10 @@ type Source = { title: string; href: string };
 type Message = { role: "user" | "assistant"; text: string; sources?: Source[] };
 const suggestions = ["你最熟悉哪些技术？", "介绍一下代表项目", "这个网站是怎么做的？"];
 
-export function AskClient() {
+export function AskClient({ ownerName }: { ownerName: string }) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: "你好。我可以根据已公开的资料介绍徐的经历、技能和项目。你想从哪里开始？" }]);
+  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: `你好。我可以根据已公开的资料介绍${ownerName}的经历、技能和项目。你想从哪里开始？` }]);
 
   async function ask(question: string) {
     const clean = question.trim();
