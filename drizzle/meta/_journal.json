@@ -50,6 +50,13 @@
       "when": 1786124685716,
       "tag": "0006_thin_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786193275250,
+      "tag": "0007_early_payback",
+      "breakpoints": true
     }
   ]
 }

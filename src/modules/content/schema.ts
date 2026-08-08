@@ -114,6 +114,18 @@ export const photos = pgTable("photos", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("photos_album_idx").on(table.albumId), index("photos_visibility_idx").on(table.visibility)]);
 
+export const videos = pgTable("videos", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  originalAssetId: uuid("original_asset_id").notNull().references(() => mediaAssets.id, { onDelete: "restrict" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  visibility: visibilityEnum("visibility").notNull().default("private"),
+  takenAt: timestamp("taken_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("videos_visibility_idx").on(table.visibility), index("videos_created_at_idx").on(table.createdAt)]);
+
 export const knowledgeDocuments = pgTable("knowledge_documents", {
   id: uuid("id").defaultRandom().primaryKey(),
   sourceType: text("source_type").notNull(),
