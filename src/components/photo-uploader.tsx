@@ -6,6 +6,17 @@ import { useMemo, useState } from "react";
 type UploadItem = { id: string; file: File; progress: number; state: "queued" | "uploading" | "success" | "error"; error?: string };
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const maxBytes = 15 * 1024 * 1024;
+let uploadIdSequence = 0;
+
+function createUploadId() {
+  const browserCrypto = globalThis.crypto;
+  if (typeof browserCrypto?.randomUUID === "function") return browserCrypto.randomUUID();
+  uploadIdSequence += 1;
+  const random = new Uint32Array(2);
+  if (typeof browserCrypto?.getRandomValues === "function") browserCrypto.getRandomValues(random);
+  else { random[0] = Math.floor(Math.random() * 0xffffffff); random[1] = Math.floor(Math.random() * 0xffffffff); }
+  return `upload-${Date.now()}-${random[0].toString(36)}${random[1].toString(36)}-${uploadIdSequence}`;
+}
 
 export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: string }> }) {
   const [items, setItems] = useState<UploadItem[]>([]);
@@ -22,7 +33,7 @@ export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: s
     const invalid = selected.find((file) => !allowedTypes.has(file.type) || file.size === 0 || file.size > maxBytes);
     if (invalid) { setBatchError(`${invalid.name} 格式不支持、内容为空或超过 15 MB。`); return; }
     setBatchError("");
-    setItems(selected.map((file) => ({ id: crypto.randomUUID(), file, progress: 0, state: "queued" })));
+    setItems(selected.map((file) => ({ id: createUploadId(), file, progress: 0, state: "queued" })));
   }
 
   function upload(item: UploadItem) {
@@ -41,7 +52,9 @@ export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: s
         resolve();
       };
       xhr.onerror = () => { setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, state: "error", error: "网络连接中断，请重试。" } : candidate)); resolve(); };
+      xhr.ontimeout = () => { setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, state: "error", error: "上传等待超时，请检查 Wi-Fi 后重试。" } : candidate)); resolve(); };
       xhr.open("POST", "/api/media/upload");
+      xhr.timeout = 120_000;
       xhr.send(data);
     });
   }
