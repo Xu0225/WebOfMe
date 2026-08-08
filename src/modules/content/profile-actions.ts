@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { persistPhoto } from "./media-service";
+import { syncPublicProfileKnowledge } from "./knowledge-service";
 import { photos, profiles } from "./schema";
 
 const profileInput = z.object({
@@ -105,6 +106,9 @@ export async function updateProfile(formData: FormData) {
     if (existing) await transaction.update(profiles).set(record).where(eq(profiles.id, existing.id));
     else await transaction.insert(profiles).values(record);
   });
+
+  const [savedProfile] = await db.select({ id: profiles.id }).from(profiles).limit(1);
+  if (savedProfile) await syncPublicProfileKnowledge(savedProfile.id);
 
   revalidateProfile();
 }

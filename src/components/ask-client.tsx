@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 
 type Source = { title: string; href: string };
 type Message = { role: "user" | "assistant"; text: string; sources?: Source[] };
-const suggestions = ["你最熟悉哪些技术？", "介绍一下代表项目", "这个网站是怎么做的？"];
+const suggestions = ["介绍一下你的工作和教育经历", "你最熟悉哪些技术？", "介绍一下代表项目"];
 
 export function AskClient({ ownerName }: { ownerName: string }) {
   const [input, setInput] = useState("");
