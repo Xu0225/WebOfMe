@@ -28,7 +28,9 @@ export async function updateVideo(id: string, formData: FormData) {
   if (takenAt && Number.isNaN(takenAt.getTime())) throw new Error("拍摄时间格式无效。");
   const tags = [...new Set(parsed.data.tags.split(/[，,]/).map((tag) => tag.trim()).filter(Boolean))].slice(0, 20);
   await db.update(videos).set({ title: parsed.data.title, description: parsed.data.description || null, tags, takenAt, collectionId: parsed.data.collectionId || null, updatedAt: new Date() }).where(eq(videos.id, id));
-  revalidatePath("/owner/videos"); revalidatePath(`/owner/videos/${id}`);
+  revalidatePath("/owner/videos"); revalidatePath(`/owner/videos/${id}`); revalidatePath(`/owner/videos/${id}/edit`);
+  if (parsed.data.collectionId) { revalidatePath(`/owner/videos/collections/${parsed.data.collectionId}`); redirect(`/owner/videos/collections/${parsed.data.collectionId}`); }
+  redirect("/owner/videos");
 }
 
 export async function createVideoCollection(formData: FormData) { await verifySession(); const parsed = collectionInput.safeParse({ title: value(formData, "title"), description: value(formData, "description") }); if (!parsed.success) throw new Error("请填写分类名称。"); const [item] = await db.insert(videoCollections).values({ title: parsed.data.title, description: parsed.data.description || null }).returning({ id: videoCollections.id }); revalidatePath("/owner/videos"); redirect(`/owner/videos/collections/${item.id}`); }
