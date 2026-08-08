@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isTheme, themes, type Theme } from "@/lib/themes";
 const themeEvent = "webofxu-theme-change";
 const backgroundKey = "webofxu-theme-background";
@@ -91,6 +91,21 @@ export function ThemeSwitcher() {
   const [background, setBackground] = useState("");
   const [accent, setAccent] = useState("#6ee7d8");
   const [strength, setStrength] = useState<BackgroundStrength>("balanced");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    function closeOnInteraction(event: KeyboardEvent | PointerEvent) {
+      if (event instanceof KeyboardEvent && event.key === "Escape") { setOpen(false); buttonRef.current?.focus(); }
+      if (event instanceof PointerEvent && !rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("keydown", closeOnInteraction);
+    document.addEventListener("pointerdown", closeOnInteraction);
+    return () => { document.removeEventListener("keydown", closeOnInteraction); document.removeEventListener("pointerdown", closeOnInteraction); };
+  }, [open]);
 
   function choose(next: Theme) {
     const url = new URL(window.location.href);
@@ -113,13 +128,13 @@ export function ThemeSwitcher() {
   }
 
   return (
-    <div className="theme-switcher">
-      <button className="icon-button" type="button" aria-label="选择主题" aria-expanded={open} onClick={toggle}>◐</button>
+    <div className="theme-switcher" ref={rootRef}>
+      <button ref={buttonRef} className="icon-button" type="button" aria-label="选择主题" aria-expanded={open} aria-controls="theme-menu" onClick={toggle}>◐</button>
       {open ? (
-        <div className="theme-menu" role="menu" aria-label="主题">
+        <div id="theme-menu" ref={menuRef} className="theme-menu" role="dialog" aria-label="主题与外观设置">
           <span>APPEARANCE / 06 THEMES</span>
           {themes.map((item) => (
-            <button key={item.id} type="button" role="menuitemradio" aria-checked={theme === item.id} onClick={() => choose(item.id)}>
+            <button key={item.id} type="button" aria-pressed={theme === item.id} onClick={() => choose(item.id)}>
               <i className={`theme-swatch ${item.id}`} aria-hidden="true" />
               <span className="theme-copy"><b>{item.label}</b><small>{item.description}</small></span>{theme === item.id ? <em>✓</em> : null}
             </button>

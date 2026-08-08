@@ -21,6 +21,7 @@
 html { background:var(--canvas);scroll-behavior:smooth }
 body { margin:0;min-height:100vh;background:var(--canvas);color:var(--text);font-family:var(--font-inter),var(--font-noto),sans-serif }
 a { color:inherit;text-decoration:none }
+.skip-link { position:fixed;left:16px;top:12px;z-index:200;padding:10px 14px;border-radius:8px;background:var(--accent);color:var(--accent-contrast);font-weight:700;transform:translateY(-160%);transition:transform .15s }.skip-link:focus { transform:translateY(0) }
 button { font:inherit;color:inherit }
 button:focus-visible,a:focus-visible { outline:2px solid var(--accent);outline-offset:3px }
 .shell { width:min(calc(100% - 48px),1180px);margin-inline:auto }

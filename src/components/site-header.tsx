@@ -16,13 +16,14 @@ const navigation = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  return (
+  return <>
+    <a className="skip-link" href="#main-content">跳到主要内容</a>
     <header className="site-header shell">
       <Link className="brand" href="/" aria-label="WebOfXu 首页"><span>X</span><b>WEB OF XU</b></Link>
       <nav aria-label="主要导航">
-        {navigation.map((item) => <Link className={item.href === "/" ? pathname === "/" ? "active" : undefined : pathname.startsWith(item.href) ? "active" : undefined} href={item.href} key={item.href}>{item.label}</Link>)}
+        {navigation.map((item) => { const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href); return <Link className={active ? "active" : undefined} aria-current={active ? "page" : undefined} href={item.href} key={item.href}>{item.label}</Link>; })}
       </nav>
       <div className="header-actions"><Link className="owner-entry" href="/owner" aria-label="进入私人空间">⌂ <span>私人空间</span></Link><ThemeSwitcher /></div>
     </header>
-  );
+  </>;
 }

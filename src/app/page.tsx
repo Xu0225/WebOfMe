@@ -15,7 +15,7 @@ export default async function Home() {
   return <>
     <div className="ambient" aria-hidden="true" />
     <SiteHeader />
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="hero shell">
         <div className="hero-copy">
           <p className="eyebrow"><i /> {profile.availability}</p>

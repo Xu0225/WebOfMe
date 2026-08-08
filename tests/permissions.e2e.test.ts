@@ -73,6 +73,14 @@ test("public metadata and passkey challenge endpoints are available", async () =
   assert.ok((await passkey.json()).challenge);
 });
 
+test("public navigation exposes keyboard skip and current-page semantics", async () => {
+  const response = await fetch(`${baseUrl}/projects`);
+  const html = await response.text();
+  assert.match(html, /href="#main-content">跳到主要内容/);
+  assert.match(html, /aria-current="page" href="\/projects"/);
+  assert.match(html, /id="main-content"/);
+});
+
 test("private media is denied and public media is readable", async () => {
   assert.equal((await fetch(`${baseUrl}/api/media/${assetIds[0]}`)).status, 401);
   const publicResponse = await fetch(`${baseUrl}/api/media/${assetIds[1]}`);
