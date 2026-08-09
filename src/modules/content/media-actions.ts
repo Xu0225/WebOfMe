@@ -56,6 +56,7 @@ export async function updatePhoto(id: string, formData: FormData) {
   });
   revalidatePath("/owner/gallery");
   revalidatePath(`/owner/gallery/${id}`);
+  revalidatePath(`/owner/gallery/${id}/edit`);
   revalidatePath("/gallery");
 }
 
@@ -107,7 +108,7 @@ export async function getAlbum(id: string) {
 
 export async function getAlbumPhotos(albumId: string) {
   await verifySession();
-  return db.select({ id: photos.id, title: photos.title, visibility: photos.visibility, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt, sortOrder: photos.sortOrder }).from(photos).where(eq(photos.albumId, albumId)).orderBy(photos.sortOrder, desc(photos.createdAt));
+  return db.select({ id: photos.id, title: photos.title, description: photos.description, visibility: photos.visibility, originalAssetId: photos.originalAssetId, thumbnailAssetId: photos.thumbnailAssetId, takenAt: photos.takenAt, createdAt: photos.createdAt, sortOrder: photos.sortOrder }).from(photos).where(eq(photos.albumId, albumId)).orderBy(photos.sortOrder, desc(photos.createdAt));
 }
 
 export async function bulkUpdatePhotos(formData: FormData) {
@@ -147,7 +148,7 @@ export async function savePhotoOrder(albumId: string, formData: FormData) {
   const owned = await db.select({ id: photos.id }).from(photos).where(and(eq(photos.albumId, albumId), inArray(photos.id, ids)));
   const ownedIds = new Set(owned.map((photo) => photo.id));
   await db.transaction(async (transaction) => { for (const id of ids) if (ownedIds.has(id)) { const value = Number(formValue(formData, `sortOrder:${id}`)); await transaction.update(photos).set({ sortOrder: Number.isInteger(value) ? Math.max(0, Math.min(9999, value)) : 0 }).where(eq(photos.id, id)); } });
-  revalidatePath(`/owner/gallery/albums/${albumId}`); revalidatePath(`/gallery/${albumId}`); revalidatePath("/gallery");
+  revalidatePath(`/owner/gallery/albums/${albumId}`); revalidatePath(`/owner/gallery/albums/${albumId}/edit`); revalidatePath(`/gallery/${albumId}`); revalidatePath("/gallery");
 }
 
 export async function createAlbum(formData: FormData) {
@@ -170,7 +171,7 @@ export async function updateAlbum(id: string, formData: FormData) {
     coverAssetId = cover.thumbnailAssetId;
   }
   await db.update(albums).set({ title: input.data.title, description: input.data.description || null, visibility: input.data.visibility, coverAssetId, updatedAt: new Date() }).where(eq(albums.id, id));
-  revalidatePath("/owner/gallery"); revalidatePath(`/owner/gallery/albums/${id}`); revalidatePath("/gallery"); revalidatePath(`/gallery/${id}`);
+  revalidatePath("/owner/gallery"); revalidatePath(`/owner/gallery/albums/${id}`); revalidatePath(`/owner/gallery/albums/${id}/edit`); revalidatePath("/gallery"); revalidatePath(`/gallery/${id}`);
 }
 
 export async function deleteAlbum(id: string) {

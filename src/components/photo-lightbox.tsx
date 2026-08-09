@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-type LightboxPhoto = { id: string; src: string; title: string; description: string | null; date: string };
+type LightboxPhoto = { id: string; src: string; thumbnailSrc?: string; title: string; description: string | null; date: string };
 
 export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -25,7 +25,7 @@ export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
   return <>
     <div className="public-photo-grid">{photos.map((photo, index) => <figure key={photo.id}>
       <button className="lightbox-trigger" type="button" onClick={() => setActive(index)} aria-label={`查看大图：${photo.title}`}>
-        <Image src={photo.src} alt={photo.title} width={1200} height={900} unoptimized />
+        <Image src={photo.thumbnailSrc ?? photo.src} alt={photo.title} width={1200} height={900} unoptimized />
       </button>
       <figcaption><b>{photo.title}</b>{photo.description ? <span>{photo.description}</span> : null}<small>{photo.date}</small></figcaption>
     </figure>)}</div>

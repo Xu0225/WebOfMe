@@ -18,9 +18,9 @@ function createUploadId() {
   return `upload-${Date.now()}-${random[0].toString(36)}${random[1].toString(36)}-${uploadIdSequence}`;
 }
 
-export function PhotoUploader({ albums }: { albums: Array<{ id: string; title: string }> }) {
+export function PhotoUploader({ albums, initialAlbumId = "" }: { albums: Array<{ id: string; title: string }>; initialAlbumId?: string }) {
   const [items, setItems] = useState<UploadItem[]>([]);
-  const [albumId, setAlbumId] = useState("");
+  const [albumId, setAlbumId] = useState(initialAlbumId);
   const [batchError, setBatchError] = useState("");
   const [running, setRunning] = useState(false);
   const completed = items.filter((item) => item.state === "success").length;
