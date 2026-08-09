@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { VideoCover } from "@/components/video-cover";
+import type { VideoSearchScope } from "@/modules/content/video-filter";
 
 export type VideoCardItem = {
   id: string;
@@ -11,11 +12,22 @@ export type VideoCardItem = {
   tags: string[];
 };
 
-export function VideoCardGrid({ videos }: { videos: VideoCardItem[] }) {
+export function VideoCardGrid({
+  videos,
+  search,
+}: {
+  videos: VideoCardItem[];
+  search?: { query: string; scope: VideoSearchScope };
+}) {
   return (
     <div className="video-grid video-set-grid">
       {videos.map((video) => (
-        <Link key={video.id} href={`/owner/videos/${video.id}`}>
+        <Link
+          key={video.id}
+          href={search
+            ? { pathname: `/owner/videos/${video.id}`, query: { q: search.query, scope: search.scope } }
+            : `/owner/videos/${video.id}`}
+        >
           <div className="video-card-art">
             <VideoCover
               src={`/api/videos/${video.id}/poster`}

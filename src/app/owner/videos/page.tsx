@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OwnerSection } from "@/components/owner-section";
 import { VideoCardGrid } from "@/components/video-card-grid";
-import { getVideoTags, resolveVideoTag, VideoTagFilter } from "@/components/video-tag-filter";
+import { VideoSearch } from "@/components/video-search";
 import { getVideoCollections, getVideos } from "@/modules/content/video-actions";
+import { normalizeVideoQuery, videoMatchesQuery } from "@/modules/content/video-filter";
 
 export const metadata: Metadata = { title: "私密视频" };
 export const dynamic = "force-dynamic";
@@ -11,15 +12,15 @@ export const dynamic = "force-dynamic";
 export default async function VideosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tag?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
-  const [videos, collections, query] = await Promise.all([getVideos(), getVideoCollections(), searchParams]);
-  const activeTag = resolveVideoTag(query.tag, getVideoTags(videos));
-  const filteredVideos = activeTag ? videos.filter((video) => video.tags.includes(activeTag)) : null;
+  const [videos, collections, params] = await Promise.all([getVideos(), getVideoCollections(), searchParams]);
+  const query = normalizeVideoQuery(params.q);
+  const filteredVideos = query ? videos.filter((video) => videoMatchesQuery(video, query)) : null;
   const unclassified = videos.filter((video) => !video.collectionId);
 
   return (
-    <OwnerSection active="videos" eyebrow="PRIVATE VIDEO LIBRARY" title="私密视频" description="按视频集与标签整理，只对你自己开放。">
+    <OwnerSection active="videos" eyebrow="PRIVATE VIDEO LIBRARY" title="私密视频" description="按视频集整理，也可以通过关键词快速查找。">
       <div className="section-toolbar">
         <span>{videos.length} 段视频 · {collections.length} 个视频集</span>
         <div className="toolbar-actions">
@@ -27,12 +28,21 @@ export default async function VideosPage({
           <Link className="button primary" href="/owner/videos/upload">↑ 上传视频</Link>
         </div>
       </div>
-      <VideoTagFilter videos={videos} activeTag={activeTag} pathname="/owner/videos" />
+      <VideoSearch pathname="/owner/videos" query={query} />
       {filteredVideos ? (
-        <>
-          <h2 className="subsection-title">#{activeTag} · {filteredVideos.length} 段视频</h2>
-          <VideoCardGrid videos={filteredVideos} />
-        </>
+        filteredVideos.length ? (
+          <>
+            <h2 className="subsection-title">“{query}” · {filteredVideos.length} 段视频</h2>
+            <VideoCardGrid videos={filteredVideos} search={{ query, scope: "library" }} />
+          </>
+        ) : (
+          <div className="empty-media search-empty">
+            <span>⌕</span>
+            <h2>没有匹配的视频</h2>
+            <p>没有在标题、描述或标签中找到“{query}”。</p>
+            <Link className="button secondary" href="/owner/videos">清除搜索</Link>
+          </div>
+        )
       ) : (
         <>
           {collections.length ? (
@@ -62,7 +72,7 @@ export default async function VideosPage({
             <div className="empty-media">
               <span>▷</span>
               <h2>{videos.length ? "所有视频都已归集" : "还没有视频"}</h2>
-              <p>{videos.length ? "可以通过上方标签查看全部视频，或进入视频集浏览。" : "先创建视频集，例如生活、工作，再上传视频。"}</p>
+              <p>{videos.length ? "可以使用上方搜索框查找全部视频，或进入视频集浏览。" : "先创建视频集，例如生活、工作，再上传视频。"}</p>
               {videos.length ? null : <Link className="button primary" href="/owner/videos/upload">上传第一个视频</Link>}
             </div>
           )}

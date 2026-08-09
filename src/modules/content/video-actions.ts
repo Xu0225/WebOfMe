@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { deleteObject } from "@/lib/storage";
 import { mediaAssets, videoCollections, videos } from "./schema";
+import { normalizeVideoQuery, videoMatchesQuery, type VideoSearchScope } from "./video-filter";
 
 function value(formData: FormData, key: string) { const item = formData.get(key); return typeof item === "string" ? item : ""; }
 const input = z.object({ title: z.string().trim().min(1).max(160), description: z.string().trim().max(2000), tags: z.string().trim().max(1000), takenAt: z.string().trim().max(40), collectionId: z.union([z.literal(""), z.string().uuid()]) });
@@ -15,23 +16,37 @@ const collectionInput = z.object({ title: z.string().trim().min(1).max(160), des
 
 export async function getVideos() { await verifySession(); return db.select().from(videos).orderBy(desc(videos.takenAt), desc(videos.createdAt)); }
 export async function getVideo(id: string) { await verifySession(); return (await db.select().from(videos).where(eq(videos.id, id)).limit(1))[0] ?? null; }
-export async function getVideoPlayback(id: string) {
+export async function getVideoPlayback(
+  id: string,
+  context?: { query?: string; scope?: VideoSearchScope },
+) {
   await verifySession();
   const video = (await db.select().from(videos).where(eq(videos.id, id)).limit(1))[0] ?? null;
   if (!video) return null;
-  const sequence = video.collectionId
-    ? await db.select().from(videos).where(eq(videos.collectionId, video.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt))
-    : await db.select().from(videos).where(isNull(videos.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt));
+  const query = normalizeVideoQuery(context?.query);
+  const scope: VideoSearchScope = query && context?.scope === "library" ? "library" : "collection";
+  const candidates = scope === "library"
+    ? await db.select().from(videos).orderBy(desc(videos.takenAt), desc(videos.createdAt))
+    : video.collectionId
+      ? await db.select().from(videos).where(eq(videos.collectionId, video.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt))
+      : await db.select().from(videos).where(isNull(videos.collectionId)).orderBy(desc(videos.takenAt), desc(videos.createdAt));
+  const sequence = query ? candidates.filter((item) => videoMatchesQuery(item, query)) : candidates;
   const index = sequence.findIndex((item) => item.id === video.id);
   const item = (position: number) => {
     const target = sequence[position];
     return target ? { id: target.id, title: target.title } : null;
   };
+  const fallbackPath = scope === "library"
+    ? "/owner/videos"
+    : video.collectionId ? `/owner/videos/collections/${video.collectionId}` : "/owner/videos";
+  const navigationQuery = query ? { q: query, scope } : null;
   return {
     video,
     previous: index > 0 ? item(index - 1) : null,
     next: index >= 0 ? item(index + 1) : null,
-    fallback: video.collectionId ? `/owner/videos/collections/${video.collectionId}` : "/owner/videos",
+    fallbackPath,
+    fallback: query ? `${fallbackPath}?${new URLSearchParams({ q: query }).toString()}` : fallbackPath,
+    navigationQuery,
   };
 }
 export async function getVideoCollections() { await verifySession(); return db.select().from(videoCollections).orderBy(videoCollections.createdAt); }
