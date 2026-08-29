@@ -60,3 +60,36 @@ export async function persistVideo(file: File, requestedCollectionId: string | n
     throw error;
   }
 }
+
+export async function replaceVideoPoster(videoId: string, atSeconds: number) {
+  const [video] = await db.select({ originalAssetId: videos.originalAssetId, posterAssetId: videos.posterAssetId }).from(videos).where(eq(videos.id, videoId)).limit(1);
+  if (!video) throw new VideoUploadError("视频不存在。");
+  const [sourceAsset] = await db.select({ storageKey: mediaAssets.storageKey }).from(mediaAssets).where(eq(mediaAssets.id, video.originalAssetId)).limit(1);
+  if (!sourceAsset) throw new VideoUploadError("找不到视频源文件。");
+  const [oldPoster] = video.posterAssetId
+    ? await db.select({ storageKey: mediaAssets.storageKey }).from(mediaAssets).where(eq(mediaAssets.id, video.posterAssetId)).limit(1)
+    : [];
+  const posterKey = `video-posters/${videoId}-${randomUUID()}.jpg`;
+
+  try {
+    const poster = await generateVideoPoster(sourceAsset.storageKey, posterKey, atSeconds);
+    await db.transaction(async (transaction) => {
+      const [posterAsset] = await transaction.insert(mediaAssets).values({
+        storageKey: posterKey,
+        mimeType: "image/jpeg",
+        byteSize: poster.buffer.byteLength,
+        width: poster.width,
+        height: poster.height,
+        sha256: createHash("sha256").update(poster.buffer).digest("hex"),
+        processingStatus: "ready",
+      }).returning({ id: mediaAssets.id });
+      await transaction.update(videos).set({ posterAssetId: posterAsset.id, updatedAt: new Date() }).where(eq(videos.id, videoId));
+      if (video.posterAssetId) await transaction.delete(mediaAssets).where(eq(mediaAssets.id, video.posterAssetId));
+    });
+    if (oldPoster) await deleteObject(oldPoster.storageKey);
+    return { width: poster.width, height: poster.height };
+  } catch (error) {
+    await deleteObject(posterKey);
+    throw error;
+  }
+}

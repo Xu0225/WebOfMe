@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["ffmpeg-static"],
-  allowedDevOrigins: ["192.168.0.100"],
+  allowedDevOrigins: ["192.168.0.100", "192.168.0.105"],
   experimental: {
     serverActions: { bodySizeLimit: "64mb" },
   },

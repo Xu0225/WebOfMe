@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { RichMarkdownEditor } from "@/components/rich-markdown-editor";
 import { autoSaveDiary } from "@/modules/content/actions";
 
 type DiaryDraft = {
@@ -24,7 +23,6 @@ const localDraftKey = "webofxu-new-diary-draft";
 
 export function DiaryEditor({ initial, entryId, disabled = false }: { initial: DiaryDraft; entryId?: string; disabled?: boolean }) {
   const [draft, setDraft] = useState(initial);
-  const [mode, setMode] = useState<"write" | "split" | "preview">("write");
   const [saveState, setSaveState] = useState<SaveState>({ kind: "initial" });
   const [localDraftState, setLocalDraftState] = useState<"initial" | "editing" | "saved" | "empty">("initial");
   const [pending, startTransition] = useTransition();
@@ -138,11 +136,7 @@ export function DiaryEditor({ initial, entryId, disabled = false }: { initial: D
 
   return <>
     <div className="diary-editor-toolbar" ref={toolbarRef}>
-      <div className="editor-modes" aria-label="编辑器显示模式">
-        <button className={mode === "write" ? "active" : ""} type="button" onClick={() => setMode("write")}>编辑</button>
-        <button className={mode === "split" ? "active" : ""} type="button" onClick={() => setMode("split")}>分栏</button>
-        <button className={mode === "preview" ? "active" : ""} type="button" onClick={() => setMode("preview")}>预览</button>
-      </div>
+      <span className="editor-mode-label">所见即所得 · Markdown</span>
       <div className={`autosave-state ${saveState.kind}`} aria-live="polite">
         <span>{saveText}</span>
         {saveState.kind === "error" ? <button type="button" onClick={() => save(latestRef.current)}>重试</button> : null}
@@ -157,9 +151,7 @@ export function DiaryEditor({ initial, entryId, disabled = false }: { initial: D
     </div>
     <label htmlFor="tags">标签</label>
     <input id="tags" name="tags" value={draft.tags} onChange={(event) => change("tags", event.target.value)} maxLength={1000} placeholder="生活，学习，灵感" disabled={disabled} />
-    <div className={`markdown-editor mode-${mode}`}>
-      {mode !== "preview" ? <div className="markdown-input"><label htmlFor="body">正文（Markdown）</label><textarea id="body" name="body" rows={18} value={draft.body} onChange={(event) => change("body", event.target.value)} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); save(latestRef.current); } }} placeholder="记录此刻的想法…支持标题、列表、引用、链接和代码块。" disabled={disabled} /></div> : <input type="hidden" name="body" value={draft.body} />}
-      {mode !== "write" ? <div className="markdown-preview"><span>预览</span>{draft.body.trim() ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft.body}</ReactMarkdown> : <p className="markdown-empty">开始输入后，这里会显示 Markdown 预览。</p>}</div> : null}
-    </div>
+    <label>正文</label>
+    <RichMarkdownEditor value={draft.body} onChange={(body) => change("body", body)} disabled={disabled} />
   </>;
 }
