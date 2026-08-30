@@ -48,7 +48,7 @@ if (-not $dockerReady) {
     $env:LOCALAPPDATA = $originalLocalAppData
   }
 
-  $deadline = (Get-Date).AddMinutes(2)
+  $deadline = (Get-Date).AddMinutes(4)
   do {
     Start-Sleep -Seconds 3
     try {
@@ -60,7 +60,7 @@ if (-not $dockerReady) {
   } while (-not $dockerReady -and (Get-Date) -lt $deadline)
 
   if (-not $dockerReady) {
-    throw "Docker did not become ready within two minutes. Check $DockerRuntimeDir\Docker\log."
+    throw "Docker did not become ready within four minutes. Check $DockerRuntimeDir\Docker\log."
   }
 }
 
