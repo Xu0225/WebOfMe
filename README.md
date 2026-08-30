@@ -26,7 +26,7 @@
 > **Web of Me 不是“又一个个人主页”。** 公开的一面用来介绍我，私密的一面用来保存我，而 AI 负责在被允许的知识范围内理解我。🌌
 
 <p align="center">
-  <img src="./prototype/production-home.png" width="100%" alt="Web of Me 公开首页桌面端预览" />
+  <img src="./prototype/web-of-me-desktop.png" width="100%" alt="Web of Me 公开首页桌面端预览" />
 </p>
 
 ## ✨ 为什么做它
@@ -54,12 +54,12 @@ Web of Me 想把这些东西重新放回一个由自己掌控的空间：访客�
 <table>
   <tr>
     <td width="66%" align="center">
-      <img src="./prototype/production-ai.png" alt="Ask My AI 桌面端界面" />
+      <img src="./prototype/web-of-me-ai.png" alt="Ask My AI 桌面端界面" />
       <br />
       <sub>🧠 Ask My AI：让公开知识变成可以对话的个人档案</sub>
     </td>
     <td width="34%" align="center">
-      <img src="./prototype/production-mobile.png" alt="Web of Me 移动端界面" />
+      <img src="./prototype/web-of-me-mobile.png" alt="Web of Me 移动端界面" />
       <br />
       <sub>📱 Mobile：从桌面一路收进掌心</sub>
     </td>

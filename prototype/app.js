@@ -11,6 +11,9 @@ function showView(name) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+const requestedView = new URLSearchParams(window.location.search).get('view');
+if (requestedView && document.querySelector(`#view-${requestedView}`)) showView(requestedView);
+
 document.addEventListener('click', (event) => {
   const viewTrigger = event.target.closest('[data-view]');
   if (viewTrigger) showView(viewTrigger.dataset.view);
