@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageIntro, PublicShell } from "@/components/public-shell";
 import { searchPublicContent } from "@/modules/content/public-search";
+import { siteName } from "@/lib/site-brand";
 
-export const metadata: Metadata = { title: "搜索", description: "搜索 WebOfXu 的公开项目与相册。" };
+export const metadata: Metadata = { title: "搜索", description: `搜索 ${siteName} 的公开项目与相册。` };
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const params = await searchParams;

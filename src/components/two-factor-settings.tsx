@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { siteName } from "@/lib/site-brand";
 
 type Setup = { uri: string; backupCodes: string[] };
 
@@ -20,7 +21,7 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
 
   async function begin(event: FormEvent) {
     event.preventDefault(); setPending(true); setMessage("");
-    const result = await authClient.twoFactor.enable({ password, issuer: "WebOfXu" });
+    const result = await authClient.twoFactor.enable({ password, issuer: siteName });
     setPending(false); setPassword("");
     if (result.error || !result.data) { setMessage("密码验证失败，无法开始设置。"); return; }
     setSetup({ uri: result.data.totpURI, backupCodes: result.data.backupCodes });

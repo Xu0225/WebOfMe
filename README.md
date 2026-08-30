@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="./src/app/icon.svg" width="96" alt="WebOfXu logo" />
+  <img src="./src/app/icon.svg" width="96" alt="Web of Me logo" />
 
-  <h1>WebOfXu ✦</h1>
+  <h1>Web of Me ✦</h1>
 
   <p><strong>把公开表达、私人记录与个人知识，装进同一片数字宇宙。</strong></p>
   <p>它既是网站，也是日记本、影像柜、知识库，以及一位了解“我”的 AI。</p>
@@ -23,17 +23,17 @@
 
 ---
 
-> **WebOfXu 不是“又一个个人主页”。** 公开的一面用来介绍我，私密的一面用来保存我，而 AI 负责在被允许的知识范围内理解我。🌌
+> **Web of Me 不是“又一个个人主页”。** 公开的一面用来介绍我，私密的一面用来保存我，而 AI 负责在被允许的知识范围内理解我。🌌
 
 <p align="center">
-  <img src="./prototype/production-home.png" width="100%" alt="WebOfXu 公开首页桌面端预览" />
+  <img src="./prototype/production-home.png" width="100%" alt="Web of Me 公开首页桌面端预览" />
 </p>
 
 ## ✨ 为什么做它
 
 社交平台擅长记录片段，笔记软件擅长储存文字，作品集擅长展示结果——但它们很少真正属于同一个人。
 
-WebOfXu 想把这些东西重新放回一个由自己掌控的空间：访客可以认识“公开的我”，而日记、照片、视频与私人知识仍然只属于所有者。它是一座不断生长的个人数字花园，也是一份可以长期维护、备份和迁移的数字资产。
+Web of Me 想把这些东西重新放回一个由自己掌控的空间：访客可以认识“公开的我”，而日记、照片、视频与私人知识仍然只属于所有者。它是一座不断生长的个人数字花园，也是一份可以长期维护、备份和迁移的数字资产。
 
 ## 🪐 功能星图
 
@@ -59,7 +59,7 @@ WebOfXu 想把这些东西重新放回一个由自己掌控的空间：访客可
       <sub>🧠 Ask My AI：让公开知识变成可以对话的个人档案</sub>
     </td>
     <td width="34%" align="center">
-      <img src="./prototype/production-mobile.png" alt="WebOfXu 移动端界面" />
+      <img src="./prototype/production-mobile.png" alt="Web of Me 移动端界面" />
       <br />
       <sub>📱 Mobile：从桌面一路收进掌心</sub>
     </td>
@@ -111,13 +111,23 @@ flowchart LR
 ### 2. 把宇宙搬到本地
 
 ```powershell
-git clone https://github.com/Xu0225/WebOfXu.git
-cd WebOfXu
+git clone https://github.com/Xu0225/WebOfMe.git
+cd WebOfMe
 pnpm install
 Copy-Item .env.example .env
 ```
 
 打开 `.env`，设置数据库、认证密钥和首次创建所有者所需的 `OWNER_EMAIL`、`OWNER_PASSWORD`、`OWNER_NAME`。
+
+### 2.5 让它成为你的名字
+
+`Me` 是可配置的。将 `.env` 中的下列值换成自己的名字，再重启开发服务器（生产环境请在构建前设置）：
+
+```dotenv
+NEXT_PUBLIC_SITE_OWNER_NAME=Alice
+```
+
+这样页面标题、导航字标、登录页、Passkey 和双因素认证器都会显示为 **Web of Alice**。未设置时会回退为 **Web of Me**。
 
 ### 3. 启动数据库与应用
 
@@ -153,7 +163,7 @@ pnpm dev
 ## 🗺️ 目录导航
 
 ```text
-WebOfXu/
+WebOfMe/
 ├─ src/app/          # 页面、布局与 Route Handlers
 ├─ src/components/   # UI 与业务组件
 ├─ src/lib/          # 数据、认证、AI、媒体与通用能力
@@ -183,7 +193,7 @@ WebOfXu/
 
 ## 🌱 仍在生长
 
-WebOfXu 目前处于可运行 MVP 的持续完善阶段。这里没有“最终完成”的按钮——日记会增加，知识会更新，界面会迭代，AI 也会随着公开资料一起变得更懂这个人。
+Web of Me 目前处于可运行 MVP 的持续完善阶段。这里没有“最终完成”的按钮——日记会增加，知识会更新，界面会迭代，AI 也会随着公开资料一起变得更懂这个人。
 
 如果这个想法也让你心动，欢迎点一颗 ⭐，或者把它 fork 成属于你自己的数字空间。
 
@@ -191,5 +201,5 @@ WebOfXu 目前处于可运行 MVP 的持续完善阶段。这里没有“最终�
 
 <div align="center">
   <p><strong>Made with curiosity, code, and a suspicious amount of coffee. ☕</strong></p>
-  <p>© WebOfXu · Keep your memories close, and your data closer.</p>
+  <p>© Web of Me · Keep your memories close, and your data closer.</p>
 </div>

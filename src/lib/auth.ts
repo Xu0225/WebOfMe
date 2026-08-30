@@ -3,6 +3,7 @@ import { passkey } from "@better-auth/passkey";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { Pool } from "pg";
+import { siteName } from "@/lib/site-brand";
 
 const databaseUrl = process.env.DATABASE_URL;
 const authSecret = process.env.BETTER_AUTH_SECRET;
@@ -12,9 +13,9 @@ const trustedOrigins = [authUrl, ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.sp
 const passkeyOrigins = process.env.PASSKEY_ORIGINS?.split(",").map((origin) => origin.trim()).filter(Boolean) ?? trustedOrigins;
 const passkeyRpId = process.env.PASSKEY_RP_ID || new URL(authUrl).hostname;
 
-const globalForAuth = globalThis as unknown as { webofxuAuthPool?: Pool };
-const pool = globalForAuth.webofxuAuthPool ?? new Pool({ connectionString: databaseUrl, max: 10 });
-if (process.env.NODE_ENV !== "production") globalForAuth.webofxuAuthPool = pool;
+const globalForAuth = globalThis as unknown as { webofmeAuthPool?: Pool };
+const pool = globalForAuth.webofmeAuthPool ?? new Pool({ connectionString: databaseUrl, max: 10 });
+if (process.env.NODE_ENV !== "production") globalForAuth.webofmeAuthPool = pool;
 
 export const auth = betterAuth({
   database: pool,
@@ -33,5 +34,5 @@ export const auth = betterAuth({
     max: 100,
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
-  plugins: [passkey({ rpID: passkeyRpId, rpName: "WebOfXu", origin: passkeyOrigins }), twoFactor({ issuer: "WebOfXu", totpOptions: { digits: 6, period: 30 }, backupCodeOptions: { amount: 10, length: 10 }, accountLockout: { enabled: true, maxFailedAttempts: 8, durationSeconds: 900 } }), nextCookies()],
+  plugins: [passkey({ rpID: passkeyRpId, rpName: siteName, origin: passkeyOrigins }), twoFactor({ issuer: siteName, totpOptions: { digits: 6, period: 30 }, backupCodeOptions: { amount: 10, length: 10 }, accountLockout: { enabled: true, maxFailedAttempts: 8, durationSeconds: 900 } }), nextCookies()],
 });

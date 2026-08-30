@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeSwitcher } from "./theme-switcher";
+import { siteMark, siteName, siteWordmark } from "@/lib/site-brand";
 
 const navigation = [
   { href: "/", label: "首页" },
@@ -19,7 +20,7 @@ export function SiteHeader() {
   return <>
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <header className="site-header shell">
-      <Link className="brand" href="/" aria-label="WebOfXu 首页"><span>X</span><b>WEB OF XU</b></Link>
+      <Link className="brand" href="/" aria-label={`${siteName} 首页`}><span>{siteMark}</span><b>{siteWordmark}</b></Link>
       <nav aria-label="主要导航">
         {navigation.map((item) => { const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href); return <Link className={active ? "active" : undefined} aria-current={active ? "page" : undefined} href={item.href} key={item.href}>{item.label}</Link>; })}
       </nav>

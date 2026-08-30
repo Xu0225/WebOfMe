@@ -2,16 +2,23 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isTheme, themes, type Theme } from "@/lib/themes";
-const themeEvent = "webofxu-theme-change";
-const backgroundKey = "webofxu-theme-background";
-const accentKey = "webofxu-theme-accent";
-const strengthKey = "webofxu-theme-background-strength";
+const themeKey = "webofme-theme";
+const themeEvent = "webofme-theme-change";
+const backgroundKey = "webofme-theme-background";
+const accentKey = "webofme-theme-accent";
+const strengthKey = "webofme-theme-background-strength";
+const legacyKeys = {
+  theme: "webofxu-theme",
+  background: "webofxu-theme-background",
+  accent: "webofxu-theme-accent",
+  strength: "webofxu-theme-background-strength",
+};
 type BackgroundStrength = "soft" | "balanced" | "vivid";
 
 function readTheme(): Theme {
   const preview = new URLSearchParams(window.location.search).get("theme");
   if (isTheme(preview)) return preview;
-  const saved = window.localStorage.getItem("webofxu-theme");
+  const saved = window.localStorage.getItem(themeKey) ?? window.localStorage.getItem(legacyKeys.theme);
   return isTheme(saved) ? saved : "cyber";
 }
 
@@ -30,12 +37,12 @@ function subscribeTheme(onStoreChange: () => void) {
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  window.localStorage.setItem("webofxu-theme", theme);
+  window.localStorage.setItem(themeKey, theme);
   window.dispatchEvent(new Event(themeEvent));
 }
 
 function readBackground() {
-  return window.localStorage.getItem(backgroundKey) ?? "";
+  return window.localStorage.getItem(backgroundKey) ?? window.localStorage.getItem(legacyKeys.background) ?? "";
 }
 
 function cleanBackground(value: string) {
@@ -121,7 +128,7 @@ export function ThemeSwitcher() {
     if (!open) {
       setBackground(readBackground());
       setAccent(window.localStorage.getItem(accentKey) ?? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ?? "#6ee7d8");
-      const savedStrength = window.localStorage.getItem(strengthKey);
+      const savedStrength = window.localStorage.getItem(strengthKey) ?? window.localStorage.getItem(legacyKeys.strength);
       setStrength(savedStrength === "soft" || savedStrength === "vivid" ? savedStrength : "balanced");
     }
     setOpen((value) => !value);

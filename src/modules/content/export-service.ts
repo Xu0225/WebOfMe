@@ -7,6 +7,7 @@ import path from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { db } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
+import { siteName } from "@/lib/site-brand";
 import { albums, diaryEntries, diaryRevisions, knowledgeDocuments, mediaAssets, pageViews, photos, profiles, projectNotes, projects } from "./schema";
 
 export async function readPortableContent() {
@@ -31,8 +32,8 @@ export async function getExportSummary() {
 }
 
 export function diariesAsMarkdown(data: Awaited<ReturnType<typeof readPortableContent>>) {
-  if (!data.diaries.length) return "# WebOfXu 日记导出\n\n暂无日记。\n";
-  return [`# WebOfXu 日记导出`, ``, `导出时间：${data.exportedAt}`, ``, ...data.diaries.flatMap((entry) => [
+  if (!data.diaries.length) return `# ${siteName} 日记导出\n\n暂无日记。\n`;
+  return [`# ${siteName} 日记导出`, ``, `导出时间：${data.exportedAt}`, ``, ...data.diaries.flatMap((entry) => [
     `---`,
     `id: ${entry.id}`,
     `title: ${JSON.stringify(entry.title)}`,
@@ -86,7 +87,7 @@ export async function createPortableArchive(data: Awaited<ReturnType<typeof read
       archive.append(createReadStream(/*turbopackIgnore: true*/ file), { name: `photos/original/${safeFilename(photo.title || "photo")}-${photo.id}${extension}`, store: true });
     } catch { missing.push(`${photo.id}: file missing`); }
   }
-  archive.append(["WebOfXu portable archive", `Exported: ${data.exportedAt}`, `Profiles: ${data.profiles.length}`, `Projects: ${data.projects.length}`, `Diaries: ${data.diaries.length}`, `Photos: ${data.photos.length}`, "", "content/content.json  Structured content", "content/diaries.md   Diary Markdown", "content/photos.csv     Original photo manifest", "photos/original/       Original media files", "", missing.length ? `Missing files:\n${missing.join("\n")}` : "All referenced original media files were included.", ""].join("\n"), { name: "README.txt" });
+  archive.append([`${siteName} portable archive`, `Exported: ${data.exportedAt}`, `Profiles: ${data.profiles.length}`, `Projects: ${data.projects.length}`, `Diaries: ${data.diaries.length}`, `Photos: ${data.photos.length}`, "", "content/content.json  Structured content", "content/diaries.md   Diary Markdown", "content/photos.csv     Original photo manifest", "photos/original/       Original media files", "", missing.length ? `Missing files:\n${missing.join("\n")}` : "All referenced original media files were included.", ""].join("\n"), { name: "README.txt" });
   void archive.finalize().catch((error: Error) => output.destroy(error));
   return Readable.toWeb(output) as ReadableStream<Uint8Array>;
 }

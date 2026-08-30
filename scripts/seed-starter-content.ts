@@ -3,18 +3,19 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { knowledgeChunks, knowledgeDocuments, projects } from "../src/modules/content/schema";
+import { siteName } from "../src/lib/site-brand";
 
-const slug = "webofxu";
+const slug = "webofme";
 
 async function main() {
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool);
 const inserted = await db.insert(projects).values({
   slug,
-  title: "WebOfXu 个人数字空间",
+  title: `${siteName} 个人数字空间`,
   shortDescription: "连接公开作品集、私人生活记录与可信知识问答的个人数字空间。",
   body: [
-    "WebOfXu 是一个长期自用的个人数字空间。它把对外展示和私人生活系统放在同一个产品中，同时通过严格的数据权限保持边界。",
+    `${siteName} 是一个长期自用的个人数字空间。它把对外展示和私人生活系统放在同一个产品中，同时通过严格的数据权限保持边界。`,
     "公开区域展示简历、项目、关于页面和知识库问答。私人区域只有所有者登录后才能访问，用于维护日记、照片、项目和知识索引。",
     "第一版采用 Next.js、TypeScript、PostgreSQL、pgvector 与 Better Auth，以模块化单体方式部署。云端问答模型使用 DeepSeek，回答只能基于明确公开并授权进入知识库的内容。",
     "视觉采用可切换主题系统，默认风格是低调赛博。系统初期运行在局域网，后续在完成 HTTPS、强认证、限流和备份恢复检查后再开放互联网访问。",

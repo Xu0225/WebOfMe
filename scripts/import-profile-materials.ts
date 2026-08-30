@@ -180,7 +180,7 @@ async function main() {
     await db.insert(knowledgeChunks).values(pieces.map((content, index) => ({ documentId: document.id, chunkIndex: index, content, metadata: { sourceType: "project", sourceId: project.id, slug: project.slug, title } })));
   }
 
-  await db.update(projects).set({ featured: 0, sortOrder: 10, updatedAt: now }).where(eq(projects.slug, "webofxu"));
+  await db.update(projects).set({ featured: 0, sortOrder: 10, updatedAt: now }).where(eq(projects.slug, "webofme"));
   await db.delete(knowledgeDocuments).where(and(eq(knowledgeDocuments.sourceType, "profile"), eq(knowledgeDocuments.sourceId, profileId)));
   const profileText = ["翟旭的个人履历", profileRecord.headline, profileRecord.summary, profileRecord.about, ...profileRecord.focusAreas, ...profileRecord.skills.flatMap((group) => [group.category, ...group.items]), ...profileRecord.experiences.flatMap((item) => [item.time, item.role, item.organization, item.description]), ...profileRecord.educations.flatMap((item) => [item.time, item.school, item.program, item.description])].join("\n");
   const [profileDocument] = await db.insert(knowledgeDocuments).values({ sourceType: "profile", sourceId: profileId, title: "翟旭的个人履历", visibility: "public", aiScope: "public", syncStatus: "ready", sourceUpdatedAt: now, syncedAt: now }).returning({ id: knowledgeDocuments.id });

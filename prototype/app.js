@@ -27,10 +27,10 @@ document.querySelectorAll('.close-dialog').forEach((button) => button.addEventLi
 document.querySelectorAll('[data-theme-choice]').forEach((button) => button.addEventListener('click', () => {
   const theme = button.dataset.themeChoice;
   root.dataset.theme = theme;
-  localStorage.setItem('webofxu-theme', theme);
+  localStorage.setItem('webofme-theme', theme);
   themeDialog.close();
 }));
-root.dataset.theme = localStorage.getItem('webofxu-theme') || 'cyber';
+root.dataset.theme = localStorage.getItem('webofme-theme') || localStorage.getItem('webofxu-theme') || 'cyber';
 
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -40,7 +40,7 @@ document.addEventListener('keydown', (event) => {
 
 const answers = {
   '你最熟悉哪些技术？': '根据公开资料，徐主要关注 TypeScript、React、Next.js、PostgreSQL 与 AI 应用工程。他尤其重视清晰的系统边界、数据所有权和长期可维护性。',
-  '介绍一下代表项目': '代表项目是 WebOfXu：一个连接公开作品集、私人记录与知识问答的个人数字空间。它从模块化单体起步，并为 AI、媒体和后台任务的独立演进保留边界。',
+  '介绍一下代表项目': '代表项目是 Web of Me：一个连接公开作品集、私人记录与知识问答的个人数字空间。它从模块化单体起步，并为 AI、媒体和后台任务的独立演进保留边界。',
   '你在寻找什么机会？': '公开资料显示，他对能把产品思考、工程实现和 AI 能力结合起来的机会感兴趣，尤其偏好可以长期打磨真实用户体验的项目。'
 };
 
