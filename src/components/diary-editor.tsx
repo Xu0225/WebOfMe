@@ -19,8 +19,7 @@ type SaveState =
   | { kind: "saved"; savedAt: string }
   | { kind: "error"; message: string };
 
-const localDraftKey = "webofme-new-diary-draft";
-const legacyLocalDraftKey = "webofxu-new-diary-draft";
+const localDraftKey = "webofxu-new-diary-draft";
 
 export function DiaryEditor({ initial, entryId, disabled = false }: { initial: DiaryDraft; entryId?: string; disabled?: boolean }) {
   const [draft, setDraft] = useState(initial);
@@ -79,7 +78,7 @@ export function DiaryEditor({ initial, entryId, disabled = false }: { initial: D
     if (entryId) return;
     const form = toolbarRef.current?.closest("form");
     if (!form) return;
-    const clearDraft = () => { window.localStorage.removeItem(localDraftKey); window.localStorage.removeItem(legacyLocalDraftKey); };
+    const clearDraft = () => window.localStorage.removeItem(localDraftKey);
     form.addEventListener("submit", clearDraft);
     return () => form.removeEventListener("submit", clearDraft);
   }, [entryId]);
@@ -104,7 +103,7 @@ export function DiaryEditor({ initial, entryId, disabled = false }: { initial: D
 
   function restoreLocalDraft() {
     try {
-      const stored = JSON.parse(window.localStorage.getItem(localDraftKey) ?? window.localStorage.getItem(legacyLocalDraftKey) ?? "null") as Partial<DiaryDraft> | null;
+      const stored = JSON.parse(window.localStorage.getItem(localDraftKey) ?? "null") as Partial<DiaryDraft> | null;
       if (!stored || typeof stored.title !== "string" || typeof stored.body !== "string" || typeof stored.recordedAt !== "string" || typeof stored.mood !== "string" || typeof stored.tags !== "string") {
         setLocalDraftState("empty");
         return;
@@ -120,7 +119,6 @@ export function DiaryEditor({ initial, entryId, disabled = false }: { initial: D
 
   function clearLocalDraft() {
     window.localStorage.removeItem(localDraftKey);
-    window.localStorage.removeItem(legacyLocalDraftKey);
     setLocalDraftState("empty");
   }
 

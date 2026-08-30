@@ -5,7 +5,7 @@ import pg from "pg";
 import { knowledgeChunks, knowledgeDocuments, projects } from "../src/modules/content/schema";
 import { siteName } from "../src/lib/site-brand";
 
-const slug = "webofme";
+const slug = "webofxu";
 
 async function main() {
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
