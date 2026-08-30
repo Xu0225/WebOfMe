@@ -141,6 +141,8 @@ pnpm dev
 
 然后访问 **[http://localhost:3000](http://localhost:3000)**。公开门户在这里，登录后即可进入所有者空间。
 
+Windows 用户也可以双击根目录的 `start-webofme.cmd`。它会依次启动 Docker、PostgreSQL 和开发服务器，并在终端显示本机与 Wi-Fi 访问地址。默认使用 `D:\DockerRuntimeLocal` 作为隔离的 Docker 运行目录；没有 D 盘时会自动使用当前用户目录中的独立运行目录。
+
 > [!IMPORTANT]
 > `.env`、`data/`、`backups/` 与运行时媒体均不应提交到 Git。公开仓库保存程序，私人生活留在你自己的设备与数据库里。
 
