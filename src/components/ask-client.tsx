@@ -1,10 +1,18 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type Source = { title: string; href: string };
 type Message = { role: "user" | "assistant"; text: string; sources?: Source[] };
 const suggestions = ["介绍一下你的工作和教育经历", "你最熟悉哪些技术？", "介绍一下代表项目"];
+
+function normalizeAnswerMarkdown(text: string) {
+  return text
+    .replace(/([：；。])\s+-\s+(?=\*\*)/g, "$1\n\n- ")
+    .replace(/[ \t]+-\s+(?=\*\*)/g, "\n- ");
+}
 
 export function AskClient({ ownerName }: { ownerName: string }) {
   const [input, setInput] = useState("");
@@ -34,7 +42,25 @@ export function AskClient({ ownerName }: { ownerName: string }) {
   }
 
   return <>
-    <div className="suggestions">{suggestions.map((question) => <button key={question} onClick={() => void ask(question)} disabled={pending}>{question}</button>)}</div>
-    <section className="chat"><div className="messages">{messages.map((message, index) => <div key={`${index}-${message.role}`} className={`message ${message.role}`}>{message.role === "assistant" ? <span>X</span> : null}<div><p>{message.text}</p>{message.sources?.length ? <div className="source-links">{message.sources.map((source) => <a key={source.href} href={source.href}>↗ 来源 · {source.title}</a>)}</div> : null}</div></div>)}</div><form onSubmit={submit}><input value={input} onChange={(event) => setInput(event.target.value)} placeholder="输入一个关于我的问题…" aria-label="向 AI 提问" disabled={pending} /><button aria-label="发送" disabled={pending}>↑</button></form></section>
+    <div className="suggestions">
+      {suggestions.map((question) => <button key={question} onClick={() => void ask(question)} disabled={pending}>{question}</button>)}
+    </div>
+    <section className="chat">
+      <div className="messages">
+        {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`message ${message.role}`}>
+          {message.role === "assistant" ? <span aria-hidden="true">X</span> : null}
+          <div className="message-bubble">
+            {message.role === "assistant"
+              ? <div className="message-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{normalizeAnswerMarkdown(message.text)}</ReactMarkdown></div>
+              : <p>{message.text}</p>}
+            {message.sources?.length ? <div className="source-links">{message.sources.map((source) => <a key={source.href} href={source.href}>↗ 来源 · {source.title}</a>)}</div> : null}
+          </div>
+        </div>)}
+      </div>
+      <form onSubmit={submit}>
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="输入一个关于我的问题…" aria-label="向 AI 提问" disabled={pending} />
+        <button aria-label="发送" disabled={pending}>↑</button>
+      </form>
+    </section>
   </>;
 }
